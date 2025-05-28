@@ -2,27 +2,31 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class TrnForecastSalesDet extends Model
 {
     protected $table = 'trn_forecast_sales_det';
-    public $timestamps = false;
-
     protected $fillable = [
         'forecast_id',
         'product_id',
+        'unit_id',
         'qty',
+        'convertion_value',
+        'qty_small',
+        'unit_price',
+        'update_user'
     ];
 
-    public function forecast()
-    {
-        return $this->belongsTo(TrnForecastSales::class, 'forecast_id', 'forecast_id');
-    }
+    public $timestamps = false;
 
     public function product()
     {
-        return $this->belongsTo(MstProduct::class, 'product_id', 'product_id');
+        return $this->belongsTo(MstProduct::class, 'product_id');
+    }
+
+    public function unit()
+    {
+        return $this->belongsTo(Unit::class, 'unit_id');
     }
 }

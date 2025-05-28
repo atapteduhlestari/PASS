@@ -39,101 +39,144 @@
             </div>
         </div>
     </x-slot>
-    <div class="py-12 px-4">
-        <div class="bg-white shadow rounded-lg p-6">
-            <h2 class="text-2xl font-bold text-gray-800">Tambah Forecast Penjualan</h2>
-            @if (session('error'))
-                <div class="text-red-600 bg-red-100 p-2 rounded-md">
-                    {{ session('error') }}
-                </div>
-            @endif
 
-            <form action="{{ route('forecast-penjualan.store') }}" method="POST" class="space-y-4">
-                @csrf
+<div class="py-12 px-4">
+    <div class="bg-white shadow rounded-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">Buat Forecast Penjualan</h2>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block font-medium text-gray-700">Tanggal Forecast</label>
-                        <input type="date" name="forecast_date" value="{{ old('forecast_date') }}"
-                            class="w-full mt-1 px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            required>
-                    </div>
-
-                    <div>
-                        <label class="block font-medium text-gray-700">Periode Mulai</label>
-                        <input type="date" name="period_start" value="{{ old('period_start') }}"
-                            class="w-full mt-1 px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            required>
-                    </div>
-
-                    <div>
-                        <label class="block font-medium text-gray-700">Periode Selesai</label>
-                        <input type="date" name="period_end" value="{{ old('period_end') }}"
-                            class="w-full mt-1 px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            required>
-                    </div>
-                </div>
-
-                <div class="pt-4 border-t">
-                    <h4 class="text-lg font-semibold text-gray-800 mb-2">Produk dan Target Penjualan</h4>
-                    <div id="products-container" class="space-y-3">
-                        <div class="product-group flex flex-wrap items-center gap-3">
-                            <select name="products[0][product_id]" required
-                                class="flex-1 px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <option value="">-- Pilih Produk --</option>
-                                @foreach ($products as $product)
-                                    <option value="{{ $product->product_id }}">{{ $product->product_name }}</option>
-                                @endforeach
-                            </select>
-                            <input type="number" name="products[0][qty]" placeholder="Qty" min="1" required
-                                class="w-32 px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <button type="button" class="remove-product text-red-600 hover:text-red-800"
-                                onclick="removeProduct(this)">Hapus</button>
-                        </div>
-                    </div>
-
-                    <button type="button" onclick="addProduct()"
-                        class="mt-3 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">+ Tambah Produk</button>
-                </div>
-
-                <div class="pt-4 border-t">
-                    <button type="submit"
-                        class="w-full md:w-auto px-6 py-2 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700">Simpan Forecast</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <script>
-        let productIndex = 1;
-
-        function addProduct() {
-            const container = document.getElementById('products-container');
-            const newGroup = document.createElement('div');
-            newGroup.classList.add('product-group', 'flex', 'flex-wrap', 'items-center', 'gap-3');
-
-            newGroup.innerHTML = `
-                <select name="products[${productIndex}][product_id]" required
-                    class="flex-1 px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option value="">-- Pilih Produk --</option>
-                    @foreach ($products as $product)
-                        <option value="{{ $product->product_id }}">{{ $product->product_name }}</option>
+        @if ($errors->any())
+            <div class="bg-red-100 text-red-700 p-4 rounded mb-4">
+                <ul class="list-disc pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
                     @endforeach
-                </select>
-                <input type="number" name="products[${productIndex}][qty]" placeholder="Qty" min="1" required
-                    class="w-32 px-3 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <button type="button" class="remove-product text-red-600 hover:text-red-800"
-                    onclick="removeProduct(this)">Hapus</button>
-            `;
+                </ul>
+            </div>
+        @endif
 
-            container.appendChild(newGroup);
-            productIndex++;
+        <form action="{{ route('forecast-penjualan.store') }}" method="POST">
+            @csrf
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium">Tanggal Forecast</label>
+                    <input type="date" name="forecast_date" required class="w-full border rounded px-3 py-2 mt-1">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium">Periode Mulai</label>
+                    <input type="date" name="period_start" required class="w-full border rounded px-3 py-2 mt-1">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium">Periode Selesai</label>
+                    <input type="date" name="period_end" required class="w-full border rounded px-3 py-2 mt-1">
+                </div>
+            </div>
+
+            <h3 class="text-lg font-semibold mb-2">Detail Produk</h3>
+
+            <div id="products-container" class="space-y-4 mb-6">
+                <div class="product-row grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+                    <div>
+                        <label class="text-sm font-medium">Produk</label>
+                        <select name="products[]" required class="w-full border rounded px-3 py-2 mt-1">
+                            <option value="">Pilih Produk</option>
+                            @foreach($products as $product)
+                                <option value="{{ $product->product_id }}">{{ $product->product_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium">Qty</label>
+                        <input type="number" step="0.01" name="qtys[]" required class="qty-input w-full border rounded px-3 py-2 mt-1">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium">Satuan</label>
+                        <select name="units[]" required class="w-full border rounded px-3 py-2 mt-1">
+                            <option value="">Pilih Satuan</option>
+                            @foreach($units as $unit)
+                                <option value="{{ $unit->unit_id }}">{{ $unit->unit_name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium">Konversi</label>
+                        <input type="number" step="0.01" name="conversions[]" required class="conversion-input w-full border rounded px-3 py-2 mt-1">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium">Qty Kecil</label>
+                        <input type="number" step="0.01" name="qty_smalls[]" class="qty-small-input w-full border rounded px-3 py-2 mt-1 bg-gray-100" readonly>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium">Harga</label>
+                        <input type="number" name="unit_prices[]" class="unit-price-input w-full border rounded px-3 py-2 mt-1 bg-gray-100" value="0" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" id="add-product" class="text-sm text-blue-600 mt-2">+ Tambah Produk</button>
+
+            <div class="flex justify-between items-center mt-6">
+                <div class="text-lg font-semibold">
+                    Total Qty Kecil: <span id="total-qty-small">0</span>
+                </div>
+                <div class="text-lg font-semibold">
+                    Total Harga: Rp <span id="total-price">0</span>
+                </div>
+            </div>
+                <div class="flex justify-end space-x-4 mt-6">
+                    <a href="{{ route('forecast-penjualan.index') }}" 
+                    class="bg-gray-500 text-white rounded px-6 py-2 hover:bg-gray-600">
+                    Kembali
+                    </a>
+                    <button type="submit" 
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded">
+                        Simpan
+                    </button>
+                </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        function updateTotals() {
+            let totalQtySmall = 0;
+            let totalPrice = 0;
+
+            document.querySelectorAll('.product-row').forEach(row => {
+                const qty = parseFloat(row.querySelector('.qty-input')?.value) || 0;
+                const conv = parseFloat(row.querySelector('.conversion-input')?.value) || 0;
+                const price = parseFloat(row.querySelector('.unit-price-input')?.value) || 0;
+
+                const qtySmall = qty * conv;
+                row.querySelector('.qty-small-input').value = qtySmall;
+
+                totalQtySmall += qtySmall;
+                totalPrice += qty * price;
+            });
+
+            document.getElementById('total-qty-small').innerText = totalQtySmall.toFixed(2);
+            document.getElementById('total-price').innerText = totalPrice.toFixed(2);
         }
 
-        function removeProduct(button) {
-            button.parentElement.remove();
-        }
-    </script>
+        document.getElementById('add-product').addEventListener('click', function () {
+            const container = document.getElementById('products-container');
+            const row = container.querySelector('.product-row').cloneNode(true);
 
+            // Kosongkan input baru
+            row.querySelectorAll('input, select').forEach(input => {
+                input.value = input.name.includes('unit_prices') ? '0' : '';
+            });
+
+            container.appendChild(row);
+        });
+
+        document.getElementById('products-container').addEventListener('input', function (e) {
+            if (e.target.classList.contains('qty-input') || e.target.classList.contains('conversion-input')) {
+                updateTotals();
+            }
+        });
+    });
+</script>
 
 </x-app-layout>

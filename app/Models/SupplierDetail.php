@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\Route;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class SupplierDetail extends Pivot
@@ -38,4 +39,22 @@ class SupplierDetail extends Pivot
                 'product_type' => 'Tidak Diketahui'
             ]);
     }
+    
 }
+Route::get('/api/suppliers_by_product/{productId}', function ($productId) {
+    $suppliers = SupplierDetail::where('product', $productId)
+        ->select('id', 'unit_price', 'convertion_value', 'unit_id', 'supplier as supplier_id')
+        ->with('supplier') // relasi supplier jika ada
+        ->get()
+        ->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'unit_price' => $item->unit_price,
+                'convertion_value' => $item->convertion_value,
+                'unit_id' => $item->unit_id,
+                'name' => optional($item->supplier)->supplier_name ?? 'Supplier ' . $item->supplier,
+            ];
+        });
+
+    return response()->json($suppliers);
+});

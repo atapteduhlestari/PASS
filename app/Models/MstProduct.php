@@ -26,4 +26,17 @@ class MstProduct extends Model
             ->using(SupplierDetail::class)
             ->withPivot(['unit_price', 'qty', 'unit_id', 'convertion_value', 'qty_small']);
     }
+    public function menu()
+    {
+        return $this->hasOne(Menu::class, 'product_id', 'product_id');
+    }
+    public function bahanBakus()
+    {
+        return $this->menu ? $this->menu->details : collect(); // collection kosong jika tidak ada menu
+    }
+
+    public function forecastDetails()
+    {
+        return $this->hasMany(TrnForecastSalesDet::class, 'product_id', 'product_id');
+    }
 }

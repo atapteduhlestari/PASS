@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class TrnForecastSales extends Model
 {
@@ -17,13 +17,31 @@ class TrnForecastSales extends Model
         'period_start',
         'period_end',
         'create_user',
-        'create_date',
-        'update_user',
-        'update_date',
+        'create_date'
     ];
+
+    protected $casts = [
+        'forecast_date' => 'datetime',
+        'period_start' => 'datetime',
+        'period_end' => 'datetime',
+        'create_date' => 'datetime',
+        'update_date' => 'datetime',
+    ];
+
 
     public function details()
     {
         return $this->hasMany(TrnForecastSalesDet::class, 'forecast_id');
+    }
+
+    // public function purchaseHeaders()
+    // {
+    //     return $this->hasMany(TrnForecastPurchase::class, 'forecast_id', 'forecast_id');
+    // }
+
+    public function getFormattedPeriodAttribute()
+    {
+        return Carbon::parse($this->period_start)->format('d M Y') . ' - ' .
+            Carbon::parse($this->period_end)->format('d M Y');
     }
 }

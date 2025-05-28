@@ -2,129 +2,145 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\MstProduct;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use App\Models\TrnForecastSales;
 use App\Models\TrnForecastSalesDet;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Models\MstProduct;
+use App\Models\Unit;
 
 class ForecastPenjualanController extends Controller
 {
     public function index()
     {
-        $forecasts = TrnForecastSales::orderBy('forecast_date', 'desc')->get();
+        $forecasts = TrnForecastSales::with('details')->orderByDesc('forecast_date')->get();
         return view('forecast-penjualan.index', compact('forecasts'));
     }
 
     public function create()
     {
-        $products = MstProduct::where('product_type', 'Finish Good')->get();
-        return view('forecast-penjualan.create', compact('products'));
+        $products = MstProduct::where('product_type', 'F')->get();
+        $units = Unit::all();
+        return view('forecast-penjualan.create', compact('products', 'units'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'forecast_date' => 'required|date',
-            'period_start' => 'required|date',
-            'period_end' => 'required|date',
-            'products.*.product_id' => 'required|exists:mst_product,product_id',
-            'products.*.qty' => 'required|numeric|min:1',
-        ]);
-
         DB::beginTransaction();
 
         try {
-            // Ambil nomor terakhir
-            $latest = TrnForecastSales::orderBy('forecast_id', 'desc')->first();
-            $lastNumber = $latest ? intval(substr($latest->forecast_no, -2)) : 0;
-            $nextNo = 'FOP-' . date('y/m/d') . '-' . str_pad($lastNumber + 1, 2, '0', STR_PAD_LEFT);
+            // Buat nomor forecast otomatis
+            $date = now()->format('Y-m-d');
+            $count = TrnForecastSales::whereDate('forecast_date', $date)->count() + 1;
+            $forecast_no = 'FOP-' . now()->format('dmY') . '-' . str_pad($count, 2, '0', STR_PAD_LEFT);
 
-            // Simpan header forecast
             $forecast = TrnForecastSales::create([
-                'forecast_no' => $nextNo,
+                'forecast_no' => $forecast_no,
                 'forecast_date' => $request->forecast_date,
                 'period_start' => $request->period_start,
                 'period_end' => $request->period_end,
-                'create_user' => auth()->user()->name ?? 'system',
+                'create_user' => Auth::user()->id,
                 'create_date' => now(),
             ]);
 
-            // Simpan detail forecast
-            foreach ($request->products as $product) {
+            foreach ($request->products as $i => $product_id) {
+                $qty = $request->qtys[$i];
+                $conv = $request->conversions[$i];
+                $qty_small = $qty * $conv;
+                $unit_price = 0; // sementara 0 karena tabel harga belum dibuat
+
                 TrnForecastSalesDet::create([
                     'forecast_id' => $forecast->forecast_id,
-                    'product_id' => $product['product_id'],
-                    'qty' => $product['qty'],
+                    'product_id' => $product_id,
+                    'unit_id' => $request->units[$i],
+                    'qty' => $qty,
+                    'convertion_value' => $conv,
+                    'qty_small' => $qty_small,
+                    'unit_price' => $unit_price,
+                    'create_user' => Auth::user()->id,
+                    // 'update_user' => Auth::user()->id,
                 ]);
             }
 
             DB::commit();
-            return redirect()->route('forecast-penjualan.index')->with('success', 'Forecast berhasil disimpan.');
+            return redirect()->route('forecast-penjualan.index')->with('success', 'Forecast berhasil disimpan');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->withErrors('Terjadi kesalahan: ' . $e->getMessage())->withInput();
         }
     }
 
     public function show($id)
     {
-        $forecast = TrnForecastSales::with('details.product')->findOrFail($id);
+        $forecast = TrnForecastSales::with(['details.product', 'details.unit'])->findOrFail($id);
         return view('forecast-penjualan.show', compact('forecast'));
     }
 
-    // Edit - Menampilkan form untuk mengedit forecast penjualan
     public function edit($id)
     {
         $forecast = TrnForecastSales::with('details')->findOrFail($id);
-        $products = MstProduct::all();
-        return view('forecast-penjualan.edit', compact('forecast', 'products'));
+        $products = MstProduct::where('product_type', 'F')->get();
+        $units = Unit::all();
+        return view('forecast-penjualan.edit', compact('forecast', 'products', 'units'));
     }
 
-    // Update - Menyimpan perubahan data forecast penjualan
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'forecast_date' => 'required|date',
-            'period_start' => 'required|date',
-            'period_end' => 'required|date',
-            'products.*.product_id' => 'required|exists:mst_product,product_id',
-            'products.*.qty' => 'required|numeric|min:1',
-        ]);
-
         DB::beginTransaction();
 
         try {
-            // Ambil data forecast berdasarkan ID
             $forecast = TrnForecastSales::findOrFail($id);
-
-            // Update header forecast
             $forecast->update([
                 'forecast_date' => $request->forecast_date,
                 'period_start' => $request->period_start,
                 'period_end' => $request->period_end,
-                'update_user' => auth()->user()->name ?? 'system',
-                'update_date' => now(),
+                'update_user' => Auth::user()->id,
             ]);
 
-            // Hapus detail lama dan simpan detail baru
-            TrnForecastSalesDet::where('forecast_id', $forecast->forecast_id)->delete();
+            // Hapus detail lama
+            TrnForecastSalesDet::where('forecast_id', $id)->delete();
 
-            foreach ($request->products as $product) {
+            // Simpan detail baru
+            foreach ($request->products as $i => $product_id) {
+                $qty = $request->qtys[$i];
+                $conv = $request->conversions[$i];
+                $qty_small = $qty * $conv;
+                $unit_price = 0; // sementara 0
+
                 TrnForecastSalesDet::create([
-                    'forecast_id' => $forecast->forecast_id,
-                    'product_id' => $product['product_id'],
-                    'qty' => $product['qty'],
+                    'forecast_id' => $id,
+                    'product_id' => $product_id,
+                    'unit_id' => $request->units[$i],
+                    'qty' => $qty,
+                    'convertion_value' => $conv,
+                    'qty_small' => $qty_small,
+                    'unit_price' => $unit_price,
+                    // 'update_user' => Auth::user()->id,
                 ]);
             }
 
             DB::commit();
-            return redirect()->route('forecast-penjualan.index')->with('success', 'Forecast berhasil diperbarui.');
+            return redirect()->route('forecast-penjualan.index')->with('success', 'Forecast berhasil diperbarui');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withInput()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+            return back()->withErrors('Terjadi kesalahan: ' . $e->getMessage())->withInput();
         }
     }
 
-}
+    public function destroy($id)
+    {
+        DB::beginTransaction();
 
+        try {
+            TrnForecastSalesDet::where('forecast_id', $id)->delete();
+            TrnForecastSales::destroy($id);
+
+            DB::commit();
+            return redirect()->route('forecast-penjualan.index')->with('success', 'Forecast berhasil dihapus');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors('Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+}

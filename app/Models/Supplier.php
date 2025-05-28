@@ -13,9 +13,7 @@ class Supplier extends Model
     protected $primaryKey = 'supplier_id';
     protected $fillable = ['supplier_name', 'supplier_address', 'phone', 'is_active'];
 
-    /**
-     * Relasi many-to-many ke produk melalui tabel pivot
-     */
+
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(MstProduct::class, 'mst_supplier_det', 'supplier_id', 'product_id')
@@ -34,9 +32,22 @@ class Supplier extends Model
     {
         return $this->hasMany(SupplierDetail::class, 'supplier_id');
     }
+    
+    public function getDetailByProduct($productId)
+    {
+        return $this->supplierDetails()->where('product_id', $productId)->first();
+    }
+
 
     public function supplierProducts(): HasMany
     {
         return $this->supplierDetails();
+    }
+
+    public function product()
+    {
+        return $this->belongsToMany(MstProduct::class, 'mst_supplier_det', 'supplier_id', 'product_id')
+            ->using(SupplierDetail::class)
+            ->withPivot(['unit_price', 'qty', 'unit_id', 'convertion_value', 'qty_small']);
     }
 }

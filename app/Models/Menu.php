@@ -3,12 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Menu extends Model
 {
-    use HasFactory;
-
     protected $table = 'mst_menu';
     protected $primaryKey = 'menu_id';
     public $timestamps = false;
@@ -19,14 +16,20 @@ class Menu extends Model
         'gambar',
     ];
 
+    
+    public function product()
+    {
+        return $this->belongsTo(MstProduct::class, 'product_id', 'product_id');
+    }
+
+    
     public function details()
     {
         return $this->hasMany(MenuDetail::class, 'menu_id', 'menu_id');
     }
 
-    public function product()
+    public function bahanBaku()
     {
-        return $this->belongsTo(MstProduct::class, 'product_id');
+        return $this->details()->with('product', 'unit');
     }
 }
-

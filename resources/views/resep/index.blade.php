@@ -42,37 +42,57 @@
         </div>
     </x-slot>
 
-    <div class="py-1">
-      <div class="bg-white shadow rounded-lg overflow-hidden p-6">
-        <div class="flex justify-between items-center mb-6">
-          <h2 class="text-xl font-semibold">Daftar Resep</h2>
-          <a href="{{ route('resep.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Tambah Resep</a>
-        </div>
-
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-          @foreach($menus as $menu)
-            <a href="{{ route('resep.show', $menu->menu_id) }}" class="block rounded-lg overflow-hidden shadow hover:shadow-lg transition-shadow duration-200">
-              @if($menu->gambar)
-                <img src="{{ asset('storage/' . $menu->gambar) }}" alt="{{ $menu->menu_name }}" class="w-full h-40 object-cover">
-              @else
-                <div class="w-full h-40 bg-gray-200 flex items-center justify-center text-gray-400">
-                  Tidak ada gambar
-                </div>
-              @endif
-              <div class="p-4 bg-white text-center">
-                <h3 class="text-lg font-medium text-gray-800">{{ $menu->menu_name }}</h3>
-              </div>
+<div class="container mx-auto px-4 py-6">
+    <!-- Main White Container -->
+    <div class="bg-white shadow-lg rounded-xl p-6">
+        <!-- Header Section -->
+        <div class="flex justify-between items-center pb-6 mb-6 border-b border-gray-100">
+            <h1 class="text-3xl font-bold text-gray-800">Daftar Resep</h1>
+            <a href="{{ route('resep.create') }}" 
+               class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105 shadow-md">
+               + Tambah Resep
             </a>
-          @endforeach
-
-          @if($menus->isEmpty())
-            <p class="col-span-full text-center text-gray-500 py-6">Tidak ada data resep.</p>
-          @endif
         </div>
-      </div>
+
+        @if(session('success'))
+            <div class="mb-6">
+                <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded">
+                    {{ session('success') }}
+                </div>
+            </div>
+        @endif
+
+        <!-- Menu Grid Section -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            @foreach($menus as $menu)
+                <div class="group relative overflow-hidden rounded-xl shadow-md hover:shadow-xl transition-all duration-500">
+                    <a href="{{ route('resep.show', $menu->menu_id) }}" class="block">
+                        <!-- Image Container with Hover Effect -->
+                        <div class="relative overflow-hidden h-60">
+                            @if($menu->gambar)
+                                <img src="{{ asset('images/'.$menu->gambar) }}" alt="{{ $menu->menu_name }}" 
+                                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                            @else
+                                <div class="w-full h-full bg-gradient-to-br from-gray-100 to-gray-300 flex items-center justify-center">
+                                    <span class="text-gray-400 text-lg">No Image</span>
+                                </div>
+                            @endif
+                            <!-- Dark Overlay on Hover -->
+                            <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-500"></div>
+                        </div>
+                        
+                        <!-- Title Overlay -->
+                        <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black to-transparent">
+                            <h2 class="text-white text-xl font-bold truncate">{{ $menu->menu_name }}</h2>
+                            <div class="flex items-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <span class="text-blue-300 text-sm">Lihat resep →</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            @endforeach
+        </div>
     </div>
-
-
-
+</div>
 
 </x-app-layout>

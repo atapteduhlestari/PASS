@@ -39,6 +39,7 @@
         </div>
         
         {{-- Menu Transaksi --}}
+                
         <div x-data="{ transaksiOpen: {{ request()->routeIs('forecast-penjualan.*') || request()->routeIs('forecast-pembelian.*') ? 'true' : 'false' }} }">
             <button @click="transaksiOpen = !transaksiOpen" 
                     class="w-full flex justify-between items-center py-2 px-3 rounded hover:bg-gray-200 text-gray-800 {{ request()->routeIs('forecast-penjualan.*') || request()->routeIs('forecast-pembelian.*') ? 'bg-gray-200 font-semibold' : '' }}">
@@ -53,12 +54,13 @@
                     class="block py-2 px-3 rounded hover:bg-gray-200 text-gray-800 {{ request()->routeIs('forecast-penjualan.*') ? 'bg-gray-200 font-semibold' : '' }}">
                     Forecast Penjualan
                 </a>
-                <a href="{{ route('forecast-pembelian.index') }}"
+                <a href="{{ route('forecast_purchase.index') }}"
                     class="block py-2 px-3 rounded hover:bg-gray-200 text-gray-800 {{ request()->routeIs('forecast-pembelian.*') ? 'bg-gray-200 font-semibold' : '' }}">
                     Forecast Pembelian
                 </a>
             </div>
         </div>
+
         
         <div x-data="{ productOpen: {{ request()->routeIs('produk.*') || request()->routeIs('product_unit.*') || request()->routeIs('unit.*')   ? 'true' : 'false' }} }">
             <button @click="productOpen = !productOpen" 

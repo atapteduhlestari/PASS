@@ -43,87 +43,82 @@
         </div>
     </x-slot>
 
-<div class="container mx-auto py-12">
-    <h2 class="text-3xl font-bold text-gray-800 mb-6">Detail Forecast Penjualan</h2>
+    <div class="py-12 px-4">
+        <div class="bg-white shadow rounded-lg p-6">
+            <h2 class="text-2xl font-semibold mb-6">Detail Forecast Penjualan</h2>
 
-    @if (session('error'))
-        <div class="text-red-500 mb-4">{{ session('error') }}</div>
-    @endif
-
-    <div class="bg-white shadow-lg rounded-lg p-6">
-        <div class="space-y-6">
-            
-            <div>
-                <h4 class="text-lg font-semibold text-gray-700">Nomor Forecast</h4>
-                <p class="text-gray-600">{{ $forecast->forecast_no }}</p>
+            <div class="mb-4">
+                <strong>Nomor Forecast:</strong> {{ $forecast->forecast_no }}
             </div>
 
-            
-            <div>
-                <h4 class="text-lg font-semibold text-gray-700">Tanggal Forecast</h4>
-                <p class="text-gray-600">{{ \Carbon\Carbon::parse($forecast->forecast_date)->format('d M Y') }}</p>
+            <div class="mb-4">
+                <strong>Tanggal Forecast:</strong> {{ $forecast->forecast_date->format('d-m-Y') }}
             </div>
 
-            
-            <div>
-                <h4 class="text-lg font-semibold text-gray-700">Periode</h4>
-                <p class="text-gray-600">{{ \Carbon\Carbon::parse($forecast->period_start)->format('d M Y') }} - {{ \Carbon\Carbon::parse($forecast->period_end)->format('d M Y') }}</p>
+            <div class="mb-4">
+                <strong>Periode Jual:</strong> 
+                {{ $forecast->period_start->format('d-m-Y') }} s/d {{ $forecast->period_end->format('d-m-Y') }}
             </div>
 
-            
-            <div>
-                <h4 class="text-lg font-semibold text-gray-700">Dibuat oleh</h4>
-                <p class="text-gray-600">{{ $forecast->create_user }} pada {{ \Carbon\Carbon::parse($forecast->create_date)->format('d M Y H:i') }}</p>
+            <div class="mb-4">
+                <strong>Dibuat oleh:</strong> {{ optional($forecast->creator)->name ?? '-' }}
             </div>
 
-            
-            @if($forecast->update_user)
-                <div>
-                    <h4 class="text-lg font-semibold text-gray-700">Diperbarui oleh</h4>
-                    <p class="text-gray-600">{{ $forecast->update_user }} pada {{ \Carbon\Carbon::parse($forecast->update_date)->format('d M Y H:i') }}</p>
-                </div>
-            @else
-                <div>
-                    <h4 class="text-lg font-semibold text-gray-700">Belum ada pembaruan</h4>
-                </div>
-            @endif
+            <hr class="my-6" />
 
-            <hr class="border-t border-gray-300 my-6">
+            <h3 class="text-xl font-semibold mb-4">Detail Produk</h3>
 
-           
-            <div>
-                <h4 class="text-lg font-semibold text-gray-700">Produk dan Target Penjualan</h4>
-                <div class="space-y-4">
+            <table class="w-full border border-gray-300 rounded">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="border border-gray-300 px-4 py-2 text-left">Produk</th>
+                        <th class="border border-gray-300 px-4 py-2 text-left">Unit</th>
+                        <th class="border border-gray-300 px-4 py-2 text-right">Qty</th>
+                        <th class="border border-gray-300 px-4 py-2 text-right">Konversi</th>
+                        <th class="border border-gray-300 px-4 py-2 text-right">Qty Kecil</th>
+                        <th class="border border-gray-300 px-4 py-2 text-right">Harga</th>
+                        {{-- <th class="border border-gray-300 px-4 py-2 text-right">Subtotal</th> --}}
+                    </tr>
+                </thead>
+                <tbody>
+                    @php
+                        $totalQty = 0;
+                        $totalPrice = 0;
+                    @endphp
+
                     @foreach ($forecast->details as $detail)
                         @php
-                            // Dummy harga - bisa disesuaikan dengan logika Anda
-                            $harga = $loop->iteration % 2 == 0 ? 'Rp. 0' : 'Rp. 0';
+                            $subtotal = $detail->qty * $detail->unit_price;
+                            $totalQty += $detail->qty;
+                            $totalPrice += $subtotal;
                         @endphp
-                        
-                        <div class="flex justify-between items-center bg-gray-50 p-4 rounded-lg shadow-sm">
-                            <div class="flex items-center space-x-4">
-                                <span class="font-semibold text-gray-700">{{ $detail->product->product_name }}</span>
-                            </div>
-                            <div class="flex items-center space-x-6">
-                                <span class="text-gray-600">{{ $detail->qty }} Qty</span>
-                                <div class="flex flex-col items-end">
-                                    <span class="text-xs text-gray-500">Harga</span>
-                                    <span class="font-medium text-blue-600">{{ $harga }}</span>
-                                </div>
-                            </div>
-                        </div>
+                        <tr>
+                            <td class="border border-gray-300 px-4 py-2">{{ $detail->product->product_name ?? '-' }}</td>
+                            <td class="border border-gray-300 px-4 py-2">{{ $detail->unit->unit_name ?? '-' }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->qty, 2) }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->convertion_value, 2) }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->qty_small, 2) }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->unit_price, 2) }}</td>
+                            {{-- <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($subtotal, 2) }}</td> --}}
+                        </tr>
                     @endforeach
-                </div>
+
+                    <tr class="font-semibold bg-gray-100">
+                        <td colspan="2" class="border border-gray-300 px-4 py-2 text-right">Total</td>
+                        <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($totalQty, 2) }}</td>
+                        <td class="border border-gray-300 px-4 py-2"></td>
+                        <td class="border border-gray-300 px-4 py-2"></td>
+                        <td class="border border-gray-300 px-4 py-2"></td>
+                        {{-- <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($totalPrice, 2) }}</td> --}}
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="mt-6">
+                <a href="{{ route('forecast-penjualan.index') }}" class="inline-block bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
+                    Kembali ke Daftar
+                </a>
             </div>
         </div>
-
-        <!-- Kembali ke Daftar -->
-        <div class="mt-8 flex justify-end">
-            <a href="{{ route('forecast-penjualan.index') }}" class="text-white bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-md">Kembali</a>
-        </div>
     </div>
-</div>
-
-
-
 </x-app-layout>

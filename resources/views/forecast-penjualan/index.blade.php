@@ -43,126 +43,84 @@
         </div>
     </x-slot>
 
+<div class="py-12 px-4">
+    <div class="bg-white shadow rounded-lg p-6">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Data Forecast Penjualan</h2>
+            <a href="{{ route('forecast-penjualan.create') }}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded">
+                + Tambah Forecast
+            </a>
+        </div>
 
+        @if(session('success'))
+            <div class="mb-4 text-green-600 font-semibold">
+                {{ session('success') }}
+            </div>
+        @endif
 
-    <div class="py-12">
-        <div class="overflow-x-auto bg-white shadow rounded-lg">
-            <div class="p-6 text-gray-900">
-                <a href="{{ route('forecast-penjualan.create') }}"
-                    class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 mb-6 inline-block rounded-lg">
-                    <x-heroicon-o-plus class="w-5 h-5 inline-block -mt-1 mr-1" />
-                    Buat Forecast Penjualan
-                </a>
-
-                @if(session('success'))
-                    <div class="mb-4 p-4 bg-green-100 text-green-800 rounded">
-                        {{ session('success') }}
-                    </div>
-                @endif
-                @if(session('error'))
-                    <div class="mb-4 p-4 bg-red-100 text-red-800 rounded">
-                        {{ session('error') }}
-                    </div>
-                @endif
-
-                <table class="min-w-full text-sm text-center text-gray-700">
-                    <thead class="bg-gray-100 text-xs uppercase text-gray-600">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-2 text-left font-semibold text-gray-700">No Forecast</th>
+                        <th class="px-4 py-2 text-left font-semibold text-gray-700">Periode</th>
+                        <th class="px-4 py-2 text-left font-semibold text-gray-700">Tanggal Pembuatan</th>
+                        <th class="px-4 py-2 text-center font-semibold text-gray-700">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($forecasts as $forecast)
                         <tr>
-                            <th class="py-2 px-4 border-b">Nomor Forecast</th>
-                            <th class="py-2 px-4 border-b">Tanggal Forecast</th>
-                            <th class="py-2 px-4 border-b">Periode Jual</th>
-                            <th class="py-2 px-4 border-b">Tanggal Pembuatan</th>
-                            <th class="py-2 px-4 border-b">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($forecasts as $forecast)
-                            <tr>
-                                <td class="py-2 px-4 border-b">{{ $forecast->forecast_no }}</td>
-                                <td class="py-2 px-4 border-b">{{ \Carbon\Carbon::parse($forecast->forecast_date)->format('d/m/Y') }}</td>
-                                <td class="py-2 px-4 border-b">
-                                    {{ \Carbon\Carbon::parse($forecast->period_start)->format('d/m/Y') }} -
-                                    {{ \Carbon\Carbon::parse($forecast->period_end)->format('d/m/Y') }}
-                                </td>
-                                <td class="py-2 px-4 border-b">{{ \Carbon\Carbon::parse($forecast->create_date)->format('d/m/Y H:i') }}</td>
-                                <td class="py-2 px-4 border-b">
-                                    <div class="flex items-center justify-center space-x-2">
-                                        {{-- Detail --}}
-                                        <a href="{{ route('forecast-penjualan.show', $forecast->forecast_id) }}"
-                                        title="Detail">
-                                            <x-heroicon-o-eye class="w-6 h-6 text-blue-600 hover:text-blue-800" />
+                            <td class="px-4 py-2">{{ $forecast->forecast_no }}</td>
+                            <td class="px-4 py-2">{{ \Carbon\Carbon::parse($forecast->period_start)->format('d M Y') }} - {{ \Carbon\Carbon::parse($forecast->period_end)->format('d M Y') }}</td>
+                            <td class="px-4 py-2">{{ \Carbon\Carbon::parse($forecast->create_date)->format('d M Y H:i') }}</td>
+                                <td class="px-4 py-2">
+                                    <div class="flex justify-center space-x-2">
+                                        <!-- Detail / Show -->
+                                        <a href="{{ route('forecast-penjualan.show', $forecast->forecast_id) }}" 
+                                        class="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded flex items-center justify-center" 
+                                        title="Lihat Detail">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1110.5 3a7.5 7.5 0 016.15 13.65z" />
+                                            </svg>
                                         </a>
 
-                                        {{-- Edit --}}
-                                        <a href="{{ route('forecast-penjualan.edit', $forecast->forecast_id) }}"
-                                        title="Edit">
-                                            <x-heroicon-o-pencil-square class="w-6 h-6 text-yellow-600 hover:text-yellow-800" />
+                                        <!-- Edit -->
+                                        <a href="{{ route('forecast-penjualan.edit', $forecast->forecast_id) }}" 
+                                        class="bg-green-500 hover:bg-green-600 text-white p-2 rounded flex items-center justify-center" 
+                                        title="Edit Forecast">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M16.5 3.75a2.25 2.25 0 113.182 3.182L7.5 19.5H4.5v-3l12-12z" />
+                                            </svg>
                                         </a>
 
-                                        {{-- Delete --}}
-                                        <form action="{{ route('forecast-penjualan.destroy', $forecast->forecast_id) }}"
-                                            method="POST"
-                                            onsubmit="return confirm('Yakin ingin menghapus?')"
+                                        <!-- Delete -->
+                                        <form action="{{ route('forecast-penjualan.destroy', $forecast->forecast_id) }}" method="POST" 
+                                            onsubmit="return confirm('Yakin ingin menghapus forecast ini?')" 
                                             class="inline">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="button"
-                                                onclick="openDeleteModal({{ $forecast->forecast_id }}, '{{ route('forecast-penjualan.destroy', $forecast->forecast_id) }}')"
-                                                title="Hapus">
-                                                <x-heroicon-o-trash class="w-6 h-6 text-red-500 hover:text-red-700" />
+                                            <button type="submit" 
+                                                    class="bg-red-500 hover:bg-red-600 text-white p-2 rounded flex items-center justify-center" 
+                                                    title="Hapus Forecast">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7L5 7M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M10 11v6M14 11v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3" />
+                                                </svg>
                                             </button>
                                         </form>
                                     </div>
                                 </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="py-4 text-center text-gray-500">Tidak ada data forecast</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-4 py-4 text-center text-gray-500">Belum ada data forecast.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
-
-    <!-- Modal Delete Confirmation -->
-    <div id="deleteModal" class="fixed inset-0 z-50 hidden bg-black bg-opacity-50 items-center justify-center">
-        <div class="bg-white rounded-lg shadow-lg w-full max-w-md p-6">
-            <h2 class="text-xl font-semibold text-gray-800 mb-4">Konfirmasi Hapus</h2>
-            <p class="text-gray-600 mb-6">Apakah Anda yakin ingin menghapus data ini?</p>
-            <form id="deleteForm" method="POST">
-                @csrf
-                @method('DELETE')
-                <div class="flex justify-end space-x-3">
-                    <button type="button" onclick="closeDeleteModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded hover:bg-gray-400">
-                        Batal
-                    </button>
-                    <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
-                        Hapus
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <script>
-        function openDeleteModal(id, route) {
-            const modal = document.getElementById('deleteModal');
-            const form = document.getElementById('deleteForm');
-            form.action = route;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeDeleteModal() {
-            const modal = document.getElementById('deleteModal');
-            modal.classList.remove('flex');
-            modal.classList.add('hidden');
-        }
-    </script>
-
-
-
+</div>
 
 </x-app-layout>

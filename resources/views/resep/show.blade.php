@@ -42,56 +42,50 @@
             </div>
         </div>
     </x-slot>
-    
 <div class="py-1">
-  <div class="bg-white shadow rounded-lg overflow-hidden p-6">
-    <h2 class="text-xl font-semibold mb-4">Detail Resep: {{ $menu->menu_name }}</h2>
+    <div class="bg-white shadow rounded-lg p-6">
+        <h1 class="text-2xl font-bold mb-4">Detail Resep: {{ $menu->product->product_name }}</h1>
 
-    <div class="mb-6 flex space-x-6">
-      @if($menu->gambar)
-        <img src="{{ asset('storage/' . $menu->gambar) }}" alt="Gambar Resep" class="w-32 h-32 object-cover rounded">
-      @endif
+        <img src="{{ asset('images/' . $menu->gambar) }}" alt="{{ $menu->product->product_name }}" class="w-64 mb-4">
 
-      <div>
-        <p><strong>ID:</strong> {{ $menu->menu_id }}</p>
-        <p><strong>Produk terkait:</strong> {{ $menu->product ? $menu->product->product_name : '-' }}</p>
-      </div>
+        <table class="w-full border-collapse border border-gray-300 mb-4">
+            <thead>
+                <tr class="bg-gray-100">
+                    <th class="border border-gray-300 px-2 py-1">Nama Bahan</th>
+                    <th class="border border-gray-300 px-2 py-1">Qty</th>
+                    <th class="border border-gray-300 px-2 py-1">Satuan</th>
+                    <th class="border border-gray-300 px-2 py-1">Konversi</th>
+                    <th class="border border-gray-300 px-2 py-1">Qty Kecil</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($menu->details as $detail)
+                <tr>
+                    <td class="border border-gray-300 px-2 py-1">{{ $detail->product->product_name }}</td>
+                    <td class="border border-gray-300 px-2 py-1">{{ $detail->qty }}</td>
+                    <td class="border border-gray-300 px-2 py-1">{{ $detail->unit->unit_name }}</td>
+                    <td class="border border-gray-300 px-2 py-1">{{ $detail->convertion_value }}</td>
+                    <td class="border border-gray-300 px-2 py-1">{{ $detail->qty_small }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+
+        <a href="{{ route('resep.edit', $menu->menu_id) }}" 
+           class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 mr-2">
+           Edit
+        </a>
+
+        <form action="{{ route('resep.destroy', $menu->menu_id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin hapus resep ini?')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+                Hapus
+            </button>
+        </form>
+
+        <a href="{{ route('resep.index') }}" class="ml-4 text-blue-600 hover:underline">Kembali ke Daftar Resep</a>
     </div>
-
-    <h3 class="font-semibold mb-2">Detail Bahan Baku</h3>
-    <table class="min-w-full border-collapse border border-gray-300">
-      <thead>
-        <tr class="bg-gray-100">
-          <th class="border border-gray-300 px-4 py-2 text-left">Produk</th>
-          <th class="border border-gray-300 px-4 py-2 text-right">Jumlah</th>
-          <th class="border border-gray-300 px-4 py-2 text-left">Satuan</th>
-          <th class="border border-gray-300 px-4 py-2 text-right">Konversi</th>
-          <th class="border border-gray-300 px-4 py-2 text-right">Qty Small</th>
-        </tr>
-      </thead>
-      <tbody>
-        @foreach($menu->details as $detail)
-          <tr class="hover:bg-gray-50">
-            <td class="border border-gray-300 px-4 py-2">{{ $detail->product ? $detail->product->product_name : '-' }}</td>
-            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->qty, 2) }}</td>
-            <td class="border border-gray-300 px-4 py-2">{{ $detail->unit ? $detail->unit->unit_name : '-' }}</td>
-            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->convertion_value, 2) }}</td>
-            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->qty_small, 2) }}</td>
-          </tr>
-        @endforeach
-        @if($menu->details->isEmpty())
-          <tr>
-            <td colspan="5" class="text-center py-4 text-gray-500">Belum ada bahan baku.</td>
-          </tr>
-        @endif
-      </tbody>
-    </table>
-
-    <div class="mt-6">
-      <a href="{{ route('resep.index') }}" class="inline-block bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">Kembali</a>
-      <a href="{{ route('resep.edit', $menu->menu_id) }}" class="inline-block bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 ml-2">Edit Resep</a>
-    </div>
-  </div>
 </div>
 
 </x-app-layout>

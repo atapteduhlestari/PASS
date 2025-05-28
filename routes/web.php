@@ -8,6 +8,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\ProductUnitController;
 use App\Http\Controllers\ForecastSalesController;
+use App\Http\Controllers\ForecastPurchaseController;
 use App\Http\Controllers\ForecastPenjualanController;
 
 /*
@@ -31,8 +32,24 @@ Route::get('/dashboard', function () {
 
 Route::resource('forecast-penjualan', ForecastPenjualanController::class);
 
+// Route::prefix('resep')->group(function () {
+//     Route::get('/', [ResepController::class, 'index'])->name('resep.index');
+//     Route::get('/create', [ResepController::class, 'create'])->name('resep.create');
+//     Route::post('/', [ResepController::class, 'store'])->name('resep.store');
+//     Route::get('/{id}', [ResepController::class, 'show'])->name('resep.show');
+//     Route::get('/{id}/edit', [ResepController::class, 'edit'])->name('resep.edit');
+//     Route::put('/{id}', [ResepController::class, 'update'])->name('resep.update');
+//     Route::delete('/{id}', [ResepController::class, 'destroy'])->name('resep.destroy');
+
+//     // AJAX routes
+//     Route::get('/get-raw-materials', [ResepController::class, 'getRawMaterials'])->name('resep.getRawMaterials');
+//     Route::get('/get-product-units/{productId}', [ResepController::class, 'getProductUnits'])->name('resep.getProductUnits');
+// });
 
 Route::resource('resep', ResepController::class);
+
+
+
 
 Route::resource('produk', ProductController::class);
 Route::resource('unit', UnitController::class);
@@ -46,17 +63,19 @@ Route::middleware('auth')->group(function () {
 });
 
 
-Route::prefix('forecast-pembelian')->name('forecast-pembelian.')->group(function () {
-    Route::get('/', function () {
-        return view('forecast-pembelian.index');
-    })->name('index');
-    Route::get('/detail', function () {
-        return view('forecast-pembelian.detail');
-    })->name('detail');
-    Route::get('/create', function () {
-        return view('forecast-pembelian.create');
-    })->name('create'); // Tambahan route create
-});
+// Route::prefix('forecast-pembelian')->name('forecast-pembelian.')->group(function () {
+//     Route::get('/', function () {
+//         return view('forecast-pembelian.index');
+//     })->name('index');
+//     Route::get('/detail', function () {
+//         return view('forecast-pembelian.detail');
+//     })->name('detail');
+//     Route::get('/create', function () {
+//         return view('forecast-pembelian.create');
+//     })->name('create'); // Tambahan route create
+// });
+Route::resource('forecast_purchase', ForecastPurchaseController::class);
+
 
 Route::prefix('hpp-produk')->name('hpp-produk.')->group(function () {
     Route::view('/', 'hpp-produk.index')->name('index');
