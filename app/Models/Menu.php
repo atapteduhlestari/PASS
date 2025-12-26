@@ -22,14 +22,19 @@ class Menu extends Model
         return $this->belongsTo(MstProduct::class, 'product_id', 'product_id');
     }
 
-    
+
     public function details()
     {
-        return $this->hasMany(MenuDetail::class, 'menu_id', 'menu_id');
+        return $this->hasMany(MenuDetail::class, 'menu_id', 'menu_id')->with('product');
     }
 
     public function bahanBaku()
     {
         return $this->details()->with('product', 'unit');
+    }
+
+    public function productWithUnits()
+    {
+        return $this->belongsTo(MstProduct::class, 'product_id', 'product_id')->with('productUnits.unit');
     }
 }

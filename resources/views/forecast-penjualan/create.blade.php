@@ -78,12 +78,16 @@
                 <div class="product-row grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
                     <div>
                         <label class="text-sm font-medium">Produk</label>
-                        <select name="products[]" required class="w-full border rounded px-3 py-2 mt-1">
-                            <option value="">Pilih Produk</option>
-                            @foreach($products as $product)
-                                <option value="{{ $product->product_id }}">{{ $product->product_name }}</option>
-                            @endforeach
-                        </select>
+                        <select name="menus[]" required class="w-full border rounded px-3 py-2 mt-1">
+                            <option value="">Pilih Menu</option>
+                            @foreach($menus as $menu)
+                                <option value="{{ $menu->menu_id }}"
+                                    @if(!$menu->product || $menu->product->productUnits->isEmpty()) disabled @endif>
+                                    {{ $menu->menu_name }}
+                                    @if(!$menu->product || $menu->product->productUnits->isEmpty()) - (Belum ada satuan) @endif
+                                </option>
+                            @endforeach                        
+                        </select>                                                
                     </div>
                     <div>
                         <label class="text-sm font-medium">Qty</label>
@@ -91,24 +95,27 @@
                     </div>
                     <div>
                         <label class="text-sm font-medium">Satuan</label>
-                        <select name="units[]" required class="w-full border rounded px-3 py-2 mt-1">
-                            <option value="">Pilih Satuan</option>
-                            @foreach($units as $unit)
-                                <option value="{{ $unit->unit_id }}">{{ $unit->unit_name }}</option>
-                            @endforeach
-                        </select>
+                        <input type="text" name="unit_names[]" class="unit-name-input w-full border rounded px-3 py-2 mt-1 bg-gray-100" readonly>
+                        <input type="hidden" name="units[]" class="unit-id-input">
                     </div>
-                    <div>
+                    
+                    <div class="hidden">
                         <label class="text-sm font-medium">Konversi</label>
                         <input type="number" step="0.01" name="conversions[]" required class="conversion-input w-full border rounded px-3 py-2 mt-1">
                     </div>
-                    <div>
+                    <div class="hidden">
                         <label class="text-sm font-medium">Qty Kecil</label>
                         <input type="number" step="0.01" name="qty_smalls[]" class="qty-small-input w-full border rounded px-3 py-2 mt-1 bg-gray-100" readonly>
-                    </div>
+                    </div>                    
                     <div>
                         <label class="text-sm font-medium">Harga</label>
                         <input type="number" name="unit_prices[]" class="unit-price-input w-full border rounded px-3 py-2 mt-1 bg-gray-100" value="0" readonly>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-white">Hapus</label>
+                        <button type="button" class="remove-product text-red-600 hover:underline text-sm block mt-2">
+                            Hapus
+                        </button>
                     </div>
                 </div>
             </div>
@@ -138,6 +145,18 @@
 </div>
 
 <script>
+    document.getElementById('products-container').addEventListener('click', function (e) {
+    if (e.target.classList.contains('remove-product')) {
+        const rows = document.querySelectorAll('.product-row');
+        if (rows.length > 1) {
+            e.target.closest('.product-row').remove();
+            updateTotals();
+        } else {
+            alert("Minimal satu produk harus ada.");
+        }
+    }
+});
+
     document.addEventListener('DOMContentLoaded', function () {
         function updateTotals() {
             let totalQtySmall = 0;
@@ -177,6 +196,47 @@
             }
         });
     });
+
+    document.getElementById('products-container').addEventListener('change', function (e) {
+    if (e.target.name === 'menus[]') {
+        const menuId = e.target.value;
+        const row = e.target.closest('.product-row');
+        const unitSelect = row.querySelector('select[name="units[]"]');
+        const conversionInput = row.querySelector('input[name="conversions[]"]');
+
+        console.log('Memilih menu ID:', menuId); // Tambahkan ini
+        console.log('Memanggil API:', `/api/forecast-penjualan/get-product-units/${menuId}`);
+
+        fetch(`/api/forecast-penjualan/get-product-units/${menuId}`)
+            .then(response => {
+                console.log('Response status:', response.status);
+                return response.json();
+            })
+            .then(data => {
+                console.log('Data diterima:', data); // Tambahkan ini juga
+                if (!data.units || data.units.length === 0) {
+                    console.warn('Tidak ada unit ditemukan.');
+                    return;
+                }
+
+                const unitNameInput = row.querySelector('.unit-name-input');
+                const unitIdInput = row.querySelector('.unit-id-input');
+
+                if (data.units.length > 0) {
+                    const unit = data.units[0]; // ambil satuan pertama
+                    unitNameInput.value = unit.unit_name;
+                    unitIdInput.value = unit.unit_id;
+                    conversionInput.value = unit.convertion_value;
+                }
+            })
+            .catch(error => {
+                console.error('Gagal memuat unit:', error);
+            });
+    }
+});
+
+
+
 </script>
 
 </x-app-layout>

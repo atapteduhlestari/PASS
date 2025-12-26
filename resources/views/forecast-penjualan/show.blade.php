@@ -74,8 +74,8 @@
                         <th class="border border-gray-300 px-4 py-2 text-left">Produk</th>
                         <th class="border border-gray-300 px-4 py-2 text-left">Unit</th>
                         <th class="border border-gray-300 px-4 py-2 text-right">Qty</th>
-                        <th class="border border-gray-300 px-4 py-2 text-right">Konversi</th>
-                        <th class="border border-gray-300 px-4 py-2 text-right">Qty Kecil</th>
+                        {{-- <th class="border border-gray-300 px-4 py-2 text-right">Konversi</th> --}}
+                        {{-- <th class="border border-gray-300 px-4 py-2 text-right">Qty Kecil</th> --}}
                         <th class="border border-gray-300 px-4 py-2 text-right">Harga</th>
                         {{-- <th class="border border-gray-300 px-4 py-2 text-right">Subtotal</th> --}}
                     </tr>
@@ -85,7 +85,7 @@
                         $totalQty = 0;
                         $totalPrice = 0;
                     @endphp
-
+            
                     @foreach ($forecast->details as $detail)
                         @php
                             $subtotal = $detail->qty * $detail->unit_price;
@@ -93,32 +93,38 @@
                             $totalPrice += $subtotal;
                         @endphp
                         <tr>
-                            <td class="border border-gray-300 px-4 py-2">{{ $detail->product->product_name ?? '-' }}</td>
+                            <td class="border border-gray-300 px-4 py-2">{{ $detail->menu->menu_name ?? '-' }}</td>
                             <td class="border border-gray-300 px-4 py-2">{{ $detail->unit->unit_name ?? '-' }}</td>
-                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->qty, 2) }}</td>
-                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->convertion_value, 2) }}</td>
-                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->qty_small, 2) }}</td>
-                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->unit_price, 2) }}</td>
+                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->qty, 0) }}</td>
+                            {{-- <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->convertion_value, 0) }}</td> --}}
+                            {{-- <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->qty_small, 0) }}</td> --}}
+                            <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($detail->unit_price, 0, ',', '.') }}</td>
                             {{-- <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($subtotal, 2) }}</td> --}}
                         </tr>
                     @endforeach
-
+            
                     <tr class="font-semibold bg-gray-100">
                         <td colspan="2" class="border border-gray-300 px-4 py-2 text-right">Total</td>
-                        <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($totalQty, 2) }}</td>
+                        <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($totalQty, 0) }}</td>
+                        {{-- Kosongkan kolom konversi dan qty kecil --}}
+                        {{-- <td class="border border-gray-300 px-4 py-2"></td> --}}
+                        {{-- <td class="border border-gray-300 px-4 py-2"></td> --}}
                         <td class="border border-gray-300 px-4 py-2"></td>
-                        <td class="border border-gray-300 px-4 py-2"></td>
-                        <td class="border border-gray-300 px-4 py-2"></td>
-                        {{-- <td class="border border-gray-300 px-4 py-2 text-right">{{ number_format($totalPrice, 2) }}</td> --}}
                     </tr>
                 </tbody>
             </table>
-
-            <div class="mt-6">
-                <a href="{{ route('forecast-penjualan.index') }}" class="inline-block bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
-                    Kembali ke Daftar
+            <div class="mt-6 flex gap-4">
+                <form action="{{ route('forecast-penjualan.update-prices', $forecast->forecast_id) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+                            onclick="return confirm('Update semua harga berdasarkan harga jual terbaru?')">
+                        <i class="fas fa-sync-alt mr-2"></i> Perbarui Harga
+                    </button>
+                </form>
+                <a href="{{ route('forecast-penjualan.index') }}" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">
+                    Kembali
                 </a>
-            </div>
+            </div>            
         </div>
     </div>
 </x-app-layout>

@@ -61,6 +61,7 @@
                         <th class="px-3 py-2 text-right text-sm font-medium text-gray-700">Harga Satuan</th>
                         <th class="px-3 py-2 text-right text-sm font-medium text-gray-700">Qty Small</th>
                         <th class="px-3 py-2 text-right text-sm font-medium text-gray-700">Total Harga</th>
+                        <th class="px-3 py-2 text-right text-sm font-medium text-gray-700">HPP</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200 text-sm text-gray-800">
@@ -72,14 +73,16 @@
                         <td class="px-3 py-2">{{ $detail->supplierDetail->supplier->supplier_name ?? '-' }}</td>
                         <td class="px-3 py-2 text-right">Rp {{ number_format($detail->unit_price, 2, ',', '.') }}</td>
                         <td class="px-3 py-2 text-right">{{ number_format($detail->qty_small, 2) }}</td>
-                        <td class="px-3 py-2 text-right">Rp {{ number_format($detail->total_price, 2, ',', '.') }}</td>
+                        <td class="px-3 py-2 text-right">Rp {{ number_format($detail->total_price, 0, ',', '.') }}</td>
+                        <td class="px-3 py-2 text-right">Rp {{ number_format($detail->hpp, 0, ',', '.') }}</td>
                     </tr>
                     @endforeach
                 </tbody>
                 <tfoot>
                     <tr class="bg-gray-50">
                         <th colspan="6" class="px-3 py-2 text-right font-semibold text-gray-700">Total</th>
-                        <th class="px-3 py-2 text-right font-bold text-gray-900">Rp {{ number_format($forecastPurchase->details->sum('total_price'), 2, ',', '.') }}</th>
+                        <th class="px-3 py-2 text-right font-bold text-gray-900">Rp {{ number_format($forecastPurchase->details->sum('total_price'), 0, ',', '.') }}</th>
+                        <th class="px-3 py-2 text-right font-bold text-gray-900">Rp {{ number_format($forecastPurchase->details->sum('hpp'), 0, ',', '.') }}</th>
                     </tr>
                 </tfoot>
             </table>

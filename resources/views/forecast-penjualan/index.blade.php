@@ -65,6 +65,8 @@
                         <th class="px-4 py-2 text-left font-semibold text-gray-700">No Forecast</th>
                         <th class="px-4 py-2 text-left font-semibold text-gray-700">Periode</th>
                         <th class="px-4 py-2 text-left font-semibold text-gray-700">Tanggal Pembuatan</th>
+                        <th class="px-4 py-2 text-left font-semibold text-gray-700">Produk</th>
+                        <th class="px-4 py-2 text-left font-semibold text-gray-700">Qty Total</th>
                         <th class="px-4 py-2 text-center font-semibold text-gray-700">Aksi</th>
                     </tr>
                 </thead>
@@ -72,52 +74,65 @@
                     @forelse($forecasts as $forecast)
                         <tr>
                             <td class="px-4 py-2">{{ $forecast->forecast_no }}</td>
-                            <td class="px-4 py-2">{{ \Carbon\Carbon::parse($forecast->period_start)->format('d M Y') }} - {{ \Carbon\Carbon::parse($forecast->period_end)->format('d M Y') }}</td>
+                            <td class="px-4 py-2">
+                                {{ \Carbon\Carbon::parse($forecast->period_start)->format('d M Y') }} -
+                                {{ \Carbon\Carbon::parse($forecast->period_end)->format('d M Y') }}
+                            </td>
                             <td class="px-4 py-2">{{ \Carbon\Carbon::parse($forecast->create_date)->format('d M Y H:i') }}</td>
-                                <td class="px-4 py-2">
-                                    <div class="flex justify-center space-x-2">
-                                        <!-- Detail / Show -->
-                                        <a href="{{ route('forecast-penjualan.show', $forecast->forecast_id) }}" 
-                                        class="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded flex items-center justify-center" 
-                                        title="Lihat Detail">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1110.5 3a7.5 7.5 0 016.15 13.65z" />
+                
+                            <!-- Kolom Menu -->
+                            <td class="px-4 py-2">
+                                <ul class="list-disc list-inside space-y-1">
+                                    @foreach ($forecast->details as $detail)
+                                        <li>{{ $detail->menu->menu_name ?? '-' }}</li>
+                                    @endforeach
+                                </ul>
+                            </td>
+
+                
+                            <!-- Kolom Qty Total -->
+                            <td class="px-4 py-2 text-center">
+                                {{ $forecast->details->sum('qty') }}
+                            </td>
+                
+                            <!-- Kolom Aksi -->
+                            <td class="px-4 py-2">
+                                <div class="flex justify-center space-x-2">
+                                    <a href="{{ route('forecast-penjualan.show', $forecast->forecast_id) }}" 
+                                       class="bg-blue-500 hover:bg-blue-600 text-white p-2 rounded flex items-center justify-center" 
+                                       title="Lihat Detail">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1110.5 3a7.5 7.5 0 016.15 13.65z" />
+                                        </svg>
+                                    </a>
+                                    <a href="{{ route('forecast-penjualan.edit', $forecast->forecast_id) }}" 
+                                       class="bg-green-500 hover:bg-green-600 text-white p-2 rounded flex items-center justify-center" 
+                                       title="Edit Forecast">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M16.5 3.75a2.25 2.25 0 113.182 3.182L7.5 19.5H4.5v-3l12-12z" />
+                                        </svg>
+                                    </a>
+                                    <form action="{{ route('forecast-penjualan.destroy', $forecast->forecast_id) }}" method="POST" 
+                                          onsubmit="return confirm('Yakin ingin menghapus forecast ini?')" class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" 
+                                                class="bg-red-500 hover:bg-red-600 text-white p-2 rounded flex items-center justify-center" 
+                                                title="Hapus Forecast">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7L5 7M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M10 11v6M14 11v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3" />
                                             </svg>
-                                        </a>
-
-                                        <!-- Edit -->
-                                        <a href="{{ route('forecast-penjualan.edit', $forecast->forecast_id) }}" 
-                                        class="bg-green-500 hover:bg-green-600 text-white p-2 rounded flex items-center justify-center" 
-                                        title="Edit Forecast">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M16.5 3.75a2.25 2.25 0 113.182 3.182L7.5 19.5H4.5v-3l12-12z" />
-                                            </svg>
-                                        </a>
-
-                                        <!-- Delete -->
-                                        <form action="{{ route('forecast-penjualan.destroy', $forecast->forecast_id) }}" method="POST" 
-                                            onsubmit="return confirm('Yakin ingin menghapus forecast ini?')" 
-                                            class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" 
-                                                    class="bg-red-500 hover:bg-red-600 text-white p-2 rounded flex items-center justify-center" 
-                                                    title="Hapus Forecast">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7L5 7M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M10 11v6M14 11v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3" />
-                                                </svg>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-4 py-4 text-center text-gray-500">Belum ada data forecast.</td>
+                            <td colspan="6" class="px-4 py-4 text-center text-gray-500">Belum ada data forecast.</td>
                         </tr>
                     @endforelse
-                </tbody>
+                </tbody>                
             </table>
         </div>
     </div>

@@ -69,15 +69,15 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                 <div class="bg-gray-50 shadow rounded-lg p-4">
                     <div class="text-sm text-gray-500">Total Penjualan</div>
-                    <div class="text-xl font-bold text-gray-800 mt-1">Rp 120.000.000</div>
+                    <div class="text-xl font-bold text-gray-800 mt-1">Rp -</div>
                 </div>
                 <div class="bg-gray-50 shadow rounded-lg p-4">
                     <div class="text-sm text-gray-500">Produk Terjual</div>
-                    <div class="text-xl font-bold text-gray-800 mt-1">3.500</div>
+                    <div class="text-xl font-bold text-gray-800 mt-1">-</div>
                 </div>
                 <div class="bg-gray-50 shadow rounded-lg p-4">
                     <div class="text-sm text-gray-500">Transaksi</div>
-                    <div class="text-xl font-bold text-gray-800 mt-1">980</div>
+                    <div class="text-xl font-bold text-gray-800 mt-1">-</div>
                 </div>
             </div>
 
@@ -102,7 +102,7 @@
         const salesChart = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: ['01', '05', '10', '15', '20', '25', '30'],
+                labels: ['-', '-', '-', '-', '-', '-', '-'],
                 datasets: [{
                     label: '',
                     data: [12000000, 18000000, 15000000, 20000000, 17000000, 21000000, 23000000],

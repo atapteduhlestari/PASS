@@ -40,216 +40,206 @@
         </div>
     </x-slot>
 
-
-<div class="py-8 px-4">
-    <div class="bg-white shadow rounded-lg p-6 w-full">
-        <h1 class="text-2xl font-bold mb-6 text-center">Selling Price Calculator</h1>
-        
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Kolom Hasil dan Chart -->
-            <div class="lg:col-span-2 space-y-6">
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
-                    <h2 class="text-xl font-semibold mb-4 text-blue-800">Hasil Perhitungan</h2>
-                    <div class="space-y-3">
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-600">Harga Jual Akhir:</span>
-                            <span id="harga_jual" class="text-3xl font-bold text-blue-600">Rp 0</span>
-                        </div>
-                        <hr class="my-2 border-blue-100">
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <p class="text-gray-500 text-sm">Margin Keuntungan:</p>
-                                <p id="hasil_margin" class="font-medium">Rp 0</p>
-                            </div>
-                            <div>
-                                <p class="text-gray-500 text-sm">Harga Setelah Margin:</p>
-                                <p id="harga_setelah_margin" class="font-medium">Rp 0</p>
-                            </div>
-                            <div>
-                                <p class="text-gray-500 text-sm">Harga Setelah Diskon:</p>
-                                <p id="harga_diskon" class="font-medium">Rp 0</p>
-                            </div>
-                            <div>
-                                <p class="text-gray-500 text-sm">PPN:</p>
-                                <p id="nilai_pajak" class="font-medium">Rp 0</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Donut Chart -->
-                <div class="bg-gray-50 border border-gray-200 rounded-lg p-6">
-                    <h2 class="text-xl font-semibold mb-4 text-gray-800">Komposisi Harga</h2>
-                    <div class="flex flex-col items-center">
-                        <div class="w-full max-w-xs">
-                            <canvas id="profitChart"></canvas>
-                        </div>
-                        <div class="mt-4 flex justify-center space-x-4" id="chartLegend"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Kolom Input -->
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Produk</label>
-                    <input type="text" class="w-full border rounded px-3 py-2" value="Roti Abon Sapi" readonly>
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Total HPP Produk</label>
-                    <input type="text" id="total_hpp" class="w-full border rounded px-3 py-2 bg-gray-100" value="8000" readonly>
-                </div>
-                
-                <div class="grid grid-cols-1 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Margin (%)</label>
-                        <input type="number" id="margin_percent" class="w-full border rounded px-3 py-2" placeholder="percent">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Atau Harga Target</label>
-                        <input type="number" id="target_price" class="w-full border rounded px-3 py-2" placeholder="Nominal Target">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Diskon (%)</label>
-                        <input type="number" id="diskon" class="w-full border rounded px-3 py-2" placeholder="0%">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Pajak (%)</label>
-                        <input type="number" id="pajak" class="w-full border rounded px-3 py-2" placeholder="Tax percent">
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="flex justify-end mt-8 space-x-4">
-            <a href="{{ route('selling-price.index') }}" class="bg-gray-200 text-gray-700 px-5 py-2 rounded hover:bg-gray-300 transition">
-                Kembali
-            </a>
-            <button class="bg-blue-600 text-white px-5 py-2 rounded hover:bg-blue-700 transition">
-                 Simpan
-            </button>
-        </div>
+    @if (session('success'))
+    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+        {{ session('success') }}
     </div>
-</div>
+@endif
 
-<!-- Sertakan Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-    // Format Rupiah
-    function formatRupiah(angka) {
-        return 'Rp ' + parseInt(angka || 0).toLocaleString('id-ID');
-    }
+@if (session('error'))
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+        {{ session('error') }}
+    </div>
+@endif
 
-    // Inisialisasi chart
-    let profitChart;
-    const ctx = document.getElementById('profitChart').getContext('2d');
-    
-    function initChart(hpp, profit) {
-        if (profitChart) {
-            profitChart.destroy();
-        }
-        
-        const total = hpp + profit;
-        const hppPercent = Math.round((hpp / total) * 100);
-        const profitPercent = Math.round((profit / total) * 100);
-        
-        profitChart = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: ['HPP', 'Keuntungan'],
-                datasets: [{
-                    data: [hpp, profit],
-                    backgroundColor: [
-                        '#3b82f6', // Biru untuk HPP
-                        '#10b981'  // Hijau untuk Keuntungan
-                    ],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                cutout: '70%',
-                plugins: {
-                    legend: {
-                        display: false
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                const label = context.label || '';
-                                const value = context.raw || 0;
-                                const percentage = context.dataset.data[context.dataIndex] === hpp ? hppPercent : profitPercent;
-                                return `${label}: ${formatRupiah(value)} (${percentage}%)`;
-                            }
-                        }
-                    }
-                }
-            }
-        });
+@if ($errors->any())
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+        <strong>Terjadi kesalahan:</strong>
+        <ul class="list-disc pl-5">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
 
-        // Update legend manual
-        const legendHtml = `
-            <div class="flex items-center">
-                <div class="w-3 h-3 rounded-full bg-blue-500 mr-2"></div>
-                <span class="text-sm">HPP: ${hppPercent}%</span>
+<div class="py-12 px-4">
+    <div class="bg-white shadow rounded-lg p-6">
+      
+      <div class="py-6 px-4">
+        <h1 class="text-2xl font-bold mb-6 text-gray-800">Hitung Harga Jual</h1>
+  
+        <form action="{{ route('selling-price.store') }}" method="POST" id="formSellingPrice">
+          @csrf
+          <input type="hidden" name="products" id="products_json">
+  
+          <!-- Pilih Forecast -->
+          <div class="mb-6">
+            <label for="forecast_id" class="block text-sm font-medium text-gray-700 mb-2">Pilih Forecast</label>
+            <select name="forecast_id" id="forecast_id" class="border border-gray-300 px-4 py-2 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <option value="">-- Pilih --</option>
+              @foreach($forecasts as $forecast)
+                <option value="{{ $forecast->forecast_id }}">
+                  {{ $forecast->forecast_no }} – {{ \Carbon\Carbon::parse($forecast->forecast_date)->format('d M Y') }}
+                </option>
+              @endforeach
+            </select>
+          </div>
+  
+          <!-- Tabel Produk -->
+          <div id="produkTableWrapper" class="hidden">
+            <h2 class="text-lg font-semibold mb-4 text-gray-800">Daftar Produk</h2>
+            <div class="overflow-x-auto border border-gray-200 rounded-lg shadow-sm">
+              <table class="min-w-full divide-y divide-gray-200" id="produkTable">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Nama Menu</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Total HPP</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Harga Jual</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="produkBody" class="bg-white divide-y divide-gray-100">
+                  <!-- Baris produk akan diisi secara dinamis -->
+                </tbody>
+              </table>
             </div>
-            <div class="flex items-center">
-                <div class="w-3 h-3 rounded-full bg-green-500 mr-2"></div>
-                <span class="text-sm">Keuntungan: ${profitPercent}%</span>
-            </div>
-        `;
-        document.getElementById('chartLegend').innerHTML = legendHtml;
-    }
-
-    // Kalkulasi
-    function calculate() {
-        const totalHpp = parseFloat(document.getElementById('total_hpp').value || 0);
-        const marginPercent = parseFloat(document.getElementById('margin_percent').value || 0);
-        const targetPrice = parseFloat(document.getElementById('target_price').value || 0);
-        const diskon = parseFloat(document.getElementById('diskon').value || 0);
-        const pajak = parseFloat(document.getElementById('pajak').value || 0);
-
-        let hargaSetelahMargin = 0;
-        let marginValue = 0;
-
-        if (targetPrice > 0) {
-            marginValue = targetPrice - totalHpp;
-            hargaSetelahMargin = targetPrice;
-        } else {
-            marginValue = (marginPercent / 100) * totalHpp;
-            hargaSetelahMargin = totalHpp + marginValue;
+          </div>
+  
+          <!-- Tombol -->
+          <div class="mt-8 flex justify-end space-x-3">
+            <a href="{{ route('selling-price.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition duration-150">
+              Kembali
+            </a>
+            <button type="submit" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-150">
+              Simpan
+            </button>
+          </div>
+        </form>
+      </div>
+  
+    </div>
+  </div>
+  
+      
+      @include('selling-price._modal') <!-- masukkan modal kalkulasi -->
+      
+      <script>
+      document.getElementById('forecast_id').addEventListener('change', function(){
+        const fid = this.value;
+        if(!fid) return hideTable();
+      
+        fetch(`{{ url('selling-price/forecast') }}/${fid}/menus`)
+          .then(res => res.json()).then(data => loadProducts(data))
+          .catch(err => console.error(err));
+      });
+      
+      let products = [];
+      
+      function hideTable(){
+        products = [];
+        document.querySelector('#produkTableWrapper').classList.add('hidden');
+        document.querySelector('#produkBody').innerHTML = '';
+      }
+      
+      function loadProducts(data){
+        products = data.map(item => ({
+            menu_id: item.menu_id,
+            menu_name: item.menu_name,
+            hpp_final: parseFloat(item.hpp_final || 0),
+            margin_percent: 0,
+            margin_value: 0,
+            harga_setelah_margin: 0,
+            diskon_percent: 0,
+            nilai_diskon: 0,
+            pajak_percent: 0,
+            nilai_pajak: 0,
+            harga_jual_final: 0,
+        }));
+        renderTable();
         }
 
-        const diskonValue = (diskon / 100) * hargaSetelahMargin;
-        const hargaDiskon = hargaSetelahMargin - diskonValue;
-        const nilaiPajak = (pajak / 100) * hargaDiskon;
-        const hargaAkhir = hargaDiskon + nilaiPajak;
-
-        // Update hasil teks
-        document.getElementById('hasil_margin').textContent = formatRupiah(marginValue);
-        document.getElementById('harga_setelah_margin').textContent = formatRupiah(hargaSetelahMargin);
-        document.getElementById('harga_diskon').textContent = formatRupiah(hargaDiskon);
-        document.getElementById('nilai_pajak').textContent = formatRupiah(nilaiPajak);
-        document.getElementById('harga_jual').textContent = formatRupiah(hargaAkhir);
-
-        // Update chart (hanya bandingkan HPP vs Keuntungan sebelum pajak dan diskon)
-        initChart(totalHpp, marginValue);
-    }
-
-    // Event listeners
-    document.querySelectorAll('#margin_percent, #target_price, #diskon, #pajak').forEach(input => {
-        input.addEventListener('input', () => {
-            if (input.id === 'margin_percent') document.getElementById('target_price').value = '';
-            if (input.id === 'target_price') document.getElementById('margin_percent').value = '';
-            calculate();
+      
+      function renderTable(){
+        const body = document.getElementById('produkBody');
+        body.innerHTML = '';
+        products.forEach((p, i) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="px-4 py-2">${p.menu_name}</td>
+            <td class="px-4 py-2">Rp ${Math.round(p.hpp_final).toLocaleString('id-ID')}</td>
+            <td class="px-4 py-2" id="col_hp_${i}">${p.harga_jual_final ? 'Rp '+p.harga_jual_final.toLocaleString('id') : '-'}</td>
+            <td class="px-4 py-2">
+              <button type="button" class="bg-green-500 text-white px-2 py-1 rounded" onclick="openModal(${i})">Hitung Harga Jual</button>
+            </td>`;
+          body.appendChild(tr);
         });
-    });
+        document.querySelector('#produkTableWrapper').classList.remove('hidden');
+      }
+      
+      function openModal(idx){
+        const p = products[idx];
+        document.getElementById('modal_menu_name').value = p.menu_name;
+        document.getElementById('modal_hpp').value = 'Rp ' + Math.round(p.hpp_final).toLocaleString('id-ID');
+        document.getElementById('modal_hpp').setAttribute('data-hpp', p.hpp_final);
+        document.getElementById('modal_margin').value = '';
+        document.getElementById('modal_target').value = '';
+        document.getElementById('modal_diskon').value = '';
+        document.getElementById('modal_pajak').value = '';
+        document.getElementById('modal_idx').value = idx;
+      
+        document.getElementById('hasil_margin').textContent = 'Rp 0';
+        document.getElementById('harga_setelah_margin').textContent = 'Rp 0';
+        document.getElementById('harga_diskon').textContent = 'Rp 0';
+        document.getElementById('nilai_pajak').textContent = 'Rp 0';
+        document.getElementById('harga_jual').textContent = 'Rp 0';
+        initChart(p.hpp_final, 0);
+      
+        document.getElementById('modal').classList.remove('hidden');
+      }
+      
+      function closeModal(){
+        document.getElementById('modal').classList.add('hidden');
+      }
+      
+      function saveModal(){
+        const idx = +document.getElementById('modal_idx').value;
+        const p = products[idx];
+      
+        const mp = parseFloat(document.getElementById('modal_margin').value) || 0;
+        const tp = parseFloat(document.getElementById('modal_target').value) || 0;
+        const dp = parseFloat(document.getElementById('modal_diskon').value) || 0;
+        const pp = parseFloat(document.getElementById('modal_pajak').value) || 0;
+      
+        let marginValue = tp > 0 ? (tp - p.hpp_final) : (mp/100)*p.hpp_final;
+        let hargaMargin = p.hpp_final + marginValue;
+        let diskonVal = (dp/100)*hargaMargin;
+        let hargaDiskon = hargaMargin - diskonVal;
+        let pajakVal = (pp/100)*hargaDiskon;
+        let hargaFinal = hargaDiskon + pajakVal;
+      
+        p.margin_percent = mp;
+        p.margin_value = marginValue;
+        p.target_price = tp > 0 ? tp : null;
+        p.harga_setelah_margin = hargaMargin;
+        p.diskon_percent = dp;
+        p.nilai_diskon = diskonVal;
+        p.pajak_percent = pp;
+        p.nilai_pajak = pajakVal;
+        p.harga_jual_final = hargaFinal;
+      
+        document.getElementById(`col_hp_${idx}`).textContent = 'Rp ' + Math.round(hargaFinal).toLocaleString('id-ID');
 
-    // Inisialisasi pertama kali
-    document.addEventListener('DOMContentLoaded', () => {
-        initChart(8000, 0); // Nilai default sesuai HPP awal
-        calculate();
-    });
-</script>
+      
+        closeModal();
+      }
+      
+      function submitForm(e){
+        document.getElementById('products_json').value = JSON.stringify(products);
+      }
+      
+      document.getElementById('formSellingPrice').addEventListener('submit', submitForm);
+      </script>
 
 
 

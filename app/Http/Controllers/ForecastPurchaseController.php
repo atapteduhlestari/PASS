@@ -34,8 +34,7 @@ class ForecastPurchaseController extends Controller
         DB::beginTransaction();
 
         try {
-            $forecastSales = TrnForecastSales::with('details.product.menu.details')->findOrFail($request->forecast_id);
-
+            $forecastSales = TrnForecastSales::with('details.menu.product', 'details.menu.details')->findOrFail($request->forecast_id);
             $year = date('Y');
             $last = TrnForecastPurchase::whereYear('forecast_date', $year)->latest('forecast_purchase_id')->first();
             $lastNumber = $last ? intval(substr($last->forecast_no, -4)) : 0;
@@ -53,9 +52,15 @@ class ForecastPurchaseController extends Controller
             $bahanBakuAggregated = [];
 
             foreach ($forecastSales->details as $detail) {
-                $product = $detail->product;
+                $menu = $detail->menu;
+                $product = $menu?->product;
+
+                if (!$product) {
+                    throw new \Exception("Detail forecast sales ID {$detail->id} tidak memiliki produk.");
+                }
 
                 if ($product->product_type === 'F') {
+
                     // Finish good harus punya menu
                     $menu = $product->menu;
                     if (!$menu || $menu->details->isEmpty()) {
@@ -110,7 +115,13 @@ class ForecastPurchaseController extends Controller
     public function edit($id)
     {
         $forecastPurchase = TrnForecastPurchase::with('details.product', 'details.supplierDetail', 'details.unit')->findOrFail($id);
-        $suppliers = Supplier::where('is_active', 1)->with('supplierDetails.product')->get();
+        $suppliers = Supplier::where('is_active', 1)
+            ->with(['supplierDetails.product', 'supplierDetails.unit'])
+            ->get();
+            $forecastPurchase = TrnForecastPurchase::with('details.product', 'details.supplierDetail', 'details.unit')->findOrFail($id);
+        $totalForecastQty = optional($forecastPurchase->forecastSales)?->details->sum('qty') ?? 1;
+
+
 
         $suppliersByProduct = [];
 
@@ -126,9 +137,11 @@ class ForecastPurchaseController extends Controller
 
                 $suppliersByProduct[$productId][] = (object)[
                     'id' => $supplierDetail->id,
-                    'name' => $supplier->supplier_name,
-                    'products' => $productNames,
-                    'unit_price' => $supplierDetail->unit_price,  // tambahkan ini
+                    'supplier_name' => $supplier->supplier_name,
+                    'unit_price' => $supplierDetail->unit_price,
+                    'unit_id' => $supplierDetail->unit_id,
+                    'convertion_value' => $supplierDetail->convertion_value,
+                    'unit_name' => $supplierDetail->unit->unit_name ?? '',
                 ];
             }
         }
@@ -138,7 +151,7 @@ class ForecastPurchaseController extends Controller
             $convertionValues[$det->id] = $det->convertion_value;
         }
 
-        return view('forecast_purchase.edit', compact('forecastPurchase', 'suppliersByProduct', 'convertionValues'));
+        return view('forecast_purchase.edit', compact('forecastPurchase', 'suppliersByProduct', 'convertionValues', 'totalForecastQty'));
     }
 
 
@@ -171,7 +184,7 @@ class ForecastPurchaseController extends Controller
                     continue;
                 }
 
-                $qty = floatval($detailData['qty']);
+                $qty = floatval($detailData['qty']); // qty pembelian user input
                 $convertion = floatval($detailData['convertion']);
                 $supplierDetId = $detailData['supplier_det_id'];
                 $unitPrice = floatval($detailData['unit_price']);
@@ -180,7 +193,8 @@ class ForecastPurchaseController extends Controller
                 $totalPrice = $qty * $unitPrice;
 
                 $detail->update([
-                    'qty_need' => $qty,
+
+                    'qty' => $qty, // qty pembelian dari supplier (user input)
                     'convertion_value' => $convertion,
                     'supplier_det_id' => $supplierDetId,
                     'unit_price' => $unitPrice,

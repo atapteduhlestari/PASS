@@ -48,11 +48,18 @@ class TrnForecastPurchaseDet extends Model
         return $this->belongsTo(SupplierDetail::class, 'supplier_det_id', 'id');
     }
 
+    // TrnForecastSalesDet.php
+    public function menu()
+    {
+        return $this->belongsTo(Menu::class, 'menu_id', 'menu_id');
+    }
+
+
     // Optional: HPP otomatis jika ingin dihitung di level model
     public function getHppAttribute()
     {
         // untuk antisipasi pembagi nol
-        $totalQty = optional($this->forecastPurchase->salesForecast)->details->sum('qty_small') ?: 1;
+        $totalQty = optional($this->forecastPurchase->forecastSales)->details->sum('qty_small') ?: 1;
         return round($this->total_price / $totalQty, 2);
     }
 }

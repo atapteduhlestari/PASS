@@ -81,9 +81,9 @@
                                 @php
                                     $totalQty = $fp->details->sum('qty_small');
                                     $totalPrice = $fp->details->sum('total_price');
-                                    $hpp = $totalQty > 0 ? $totalPrice / $totalQty : 0;
+                                    $totalHppSum = $fp->details->sum('hpp');
                                 @endphp
-                                Rp {{ number_format($hpp, 2, ',', '.') }}
+                                Rp {{ number_format($totalHppSum, 0, ',', '.') }}
                             </td>
                             <td class="px-4 py-2">
                                 <div class="flex justify-center space-x-2">

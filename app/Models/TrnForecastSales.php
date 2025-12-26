@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Model;
 
 class TrnForecastSales extends Model
 {
@@ -44,4 +45,5 @@ class TrnForecastSales extends Model
         return Carbon::parse($this->period_start)->format('d M Y') . ' - ' .
             Carbon::parse($this->period_end)->format('d M Y');
     }
+
 }

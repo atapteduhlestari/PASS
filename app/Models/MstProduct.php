@@ -17,7 +17,17 @@ class MstProduct extends Model
 
     public function productUnits()
     {
-        return $this->hasMany(ProductUnit::class, 'product_id');
+        return $this->hasMany(ProductUnit::class, 'product_id')->with('unit');
+    }
+
+    public function primaryUnit()
+    {
+        return $this->hasOne(ProductUnit::class, 'product_id');
+    }
+
+    public function categoryRelation()
+    {
+        return $this->hasOne(ProductCategory::class, 'product_id');
     }
 
     public function suppliers()

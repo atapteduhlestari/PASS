@@ -39,15 +39,15 @@ class Supplier extends Model
     }
 
 
-    public function supplierProducts(): HasMany
-    {
-        return $this->supplierDetails();
-    }
+    // public function supplierProducts(): HasMany
+    // {
+    //     return $this->supplierDetails();
+    // }
 
-    public function product()
-    {
-        return $this->belongsToMany(MstProduct::class, 'mst_supplier_det', 'supplier_id', 'product_id')
-            ->using(SupplierDetail::class)
-            ->withPivot(['unit_price', 'qty', 'unit_id', 'convertion_value', 'qty_small']);
-    }
+    // public function product()
+    // {
+    //     return $this->belongsToMany(MstProduct::class, 'mst_supplier_det', 'supplier_id', 'product_id')
+    //         ->using(SupplierDetail::class)
+    //         ->withPivot(['unit_price', 'qty', 'unit_id', 'convertion_value', 'qty_small']);
+    // }
 }

@@ -40,52 +40,70 @@
         </div>
     </x-slot>
 
-<div class="py-12">
-    <div class="overflow-x-auto bg-white shadow rounded-lg">
-        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-            <div class="px-4">
-                <div class="flex justify-between items-center mb-6">
-                    <h1 class="text-2xl font-bold">Daftar Perhitungan Harga Jual</h1>
-                    <a href="{{ route('selling-price.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 mt-4">+ Hitung Baru</a>
+    <div class="py-12 px-4">
+        <div class="bg-white shadow rounded-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold text-gray-800">Daftar Selling Price</h1>
+                <a href="{{ route('selling-price.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md transition duration-300">
+                    + Tambah Selling Price
+                </a>
+            </div>
+    
+            @if(session('success'))
+                <div class="mb-6 p-4 bg-green-100 border border-green-400 text-green-700 rounded">
+                    {{ session('success') }}
                 </div>
-
-
-                <table class="w-full table-auto border-collapse">
-                    <thead>
-                        <tr class="bg-gray-100 text-left text-sm">
-                            <th class="px-4 py-2">#</th>
-                            <th class="px-4 py-2">Nama Produk</th>
-                            <th class="px-4 py-2">HPP</th>
-                            <th class="px-4 py-2">Harga Jual Akhir</th>
-                            <th class="px-4 py-2">Margin</th>
-                            <th class="px-4 py-2">Aksi</th>
+            @endif
+    
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No.</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Forecast</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Produk</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">HPP Final</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Harga Jual</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="text-sm">
-                        @php
-                            $dataDummy = [
-                                ['nama' => 'Roti Abon Sapi', 'hpp' => 8000, 'jual' => 12000, 'margin' => 4000],
-                                ['nama' => 'Kue Brownies', 'hpp' => 10000, 'jual' => 15000, 'margin' => 5000],
-                                ['nama' => 'Donat Coklat', 'hpp' => 6000, 'jual' => 9500, 'margin' => 3500],
-                            ];
-                        @endphp
-
-                        @foreach($dataDummy as $i => $item)
-                            <tr class="border-b">
-                                <td class="px-4 py-2">{{ $i + 1 }}</td>
-                                <td class="px-4 py-2">{{ $item['nama'] }}</td>
-                                <td class="px-4 py-2">Rp {{ number_format($item['hpp'], 0, ',', '.') }}</td>
-                                <td class="px-4 py-2">Rp {{ number_format($item['jual'], 0, ',', '.') }}</td>
-                                <td class="px-4 py-2">Rp {{ number_format($item['margin'], 0, ',', '.') }}</td>
-                                <td class="px-4 py-2">
-                                    <a href="#" class="inline-block px-2 py-1 bg-blue-500 text-white rounded text-xs hover:bg-blue-600">Lihat</a>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @forelse ($sellingPriceDetails as $index => $detail)
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-900">{{ $index + 1 }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ $detail->sellingPrice->forecast->forecast_no ?? '-' }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ $detail->menu->menu_name ?? '-' }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-900">Rp {{ number_format($detail->hpp_final, 0, ',', '.') }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-900 font-bold">Rp {{ number_format($detail->harga_jual_final, 0, ',', '.') }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex space-x-2">
+                                        <a href="{{ route('selling-price.show.detail', ['id' => $detail->selling_price_id, 'menu_id' => $detail->menu_id]) }}"
+                                           class="bg-blue-100 hover:bg-blue-200 text-blue-800 px-3 py-1 rounded-md text-sm transition duration-300">
+                                            Detail
+                                        </a>
+                                        <form action="{{ route('selling-price.destroy', ['id' => $detail->selling_price_id]) }}"
+                                              method="POST"
+                                              onsubmit="return confirm('Yakin ingin menghapus semua produk dan selling price ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="bg-red-100 hover:bg-red-200 text-red-800 px-3 py-1 rounded-md text-sm transition duration-300">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                                    Belum ada data Selling Price.
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
-</div>
+    
 </x-app-layout>

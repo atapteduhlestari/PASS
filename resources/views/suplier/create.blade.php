@@ -42,10 +42,20 @@
 
 <div class="py-1">
     <div class="bg-white shadow rounded-lg overflow-hidden">
+        @if ($errors->any())
+            <div class="mb-4 p-4 bg-red-100 text-red-700 rounded">
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="p-6">
             <h2 class="text-2xl font-semibold text-gray-800 mb-6">Tambah Supplier Baru</h2>
             
-            <form action="{{ route('suplier.store') }}" method="POST">
+            <form action="{{ route('suplier.store') }}" method="POST" id="supplierForm">
                 @csrf
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
@@ -71,7 +81,7 @@
                         <label for="is_active" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
                         <select name="is_active" id="is_active" 
                                 class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="1">Aktif</option>
+                            <option value="1" selected>Aktif</option>
                             <option value="0">Nonaktif</option>
                         </select>
                     </div>
@@ -90,11 +100,10 @@
                     </div>
                     
                     <div id="selected-products-container" class="space-y-4">
-                        <!-- Produk yang dipilih akan muncul di sini -->
+                        <!-- Produk terpilih muncul di sini -->
                     </div>
                 </div>
                 
-                <!-- Tombol submit -->
                 <div class="flex justify-end space-x-3">
                     <a href="{{ route('suplier.index') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-md">
                         Batal
@@ -111,22 +120,18 @@
 <!-- Modal Pilih Produk -->
 <div id="productModal" class="fixed inset-0 z-50 hidden bg-black bg-opacity-50 items-center justify-center p-4">
     <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-        <div class="p-6 border-b">
-            <div class="flex justify-between items-center">
-                <h3 class="text-xl font-semibold text-gray-800">Pilih Produk</h3>
-                <button onclick="closeProductModal()" class="text-gray-500 hover:text-gray-700">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            
-            <div class="mt-4">
-                <div class="relative">
-                    <input type="text" id="productSearch" placeholder="Cari produk..." 
-                           class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-            </div>
+        <div class="p-6 border-b flex justify-between items-center">
+            <h3 class="text-xl font-semibold text-gray-800">Pilih Produk</h3>
+            <button onclick="closeProductModal()" class="text-gray-500 hover:text-gray-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <div class="p-4">
+            <input type="text" id="productSearch" placeholder="Cari produk..." 
+                   class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
         
         <div class="flex-1 overflow-y-auto">
@@ -154,7 +159,7 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             @foreach($product->productUnits as $unit)
-                                {{ $unit->unit->unit_name }} (1 {{ $unit->unit->unit_name }} = {{ $unit->convertion_value }} {{ $unit->unitSmall->unit_name ?? '' }})<br>
+                                {{ $unit->unit->unit_name }} (1 {{ $unit->unit->unit_name }} = {{ $unit->convertion_value }} {{ $unit->unitSmall->unit_name ?? '-' }})<br>
                             @endforeach
                         </td>
                     </tr>
@@ -174,12 +179,11 @@
     </div>
 </div>
 
-<!-- Script JavaScript -->
 <script>
-    // Data units dari Laravel
+    // Simpan units dari Laravel (jika perlu, contoh: untuk referensi unit_id dan nama unit)
     const units = @json($units);
-    
-    // Fungsi modal
+
+    // Modal control
     function openProductModal() {
         document.getElementById('productModal').classList.remove('hidden');
         document.getElementById('productModal').classList.add('flex');
@@ -192,8 +196,18 @@
         document.body.classList.remove('overflow-hidden');
     }
 
-    // Fungsi tambah produk
-    function addSelectedProducts() {
+    // Cari produk dalam modal
+    document.getElementById('productSearch').addEventListener('input', function(e) {
+        const term = e.target.value.toLowerCase();
+        document.querySelectorAll('#productModalBody tr').forEach(row => {
+            const name = row.querySelector('td:nth-child(2)').textContent.toLowerCase();
+            row.style.display = name.includes(term) ? '' : 'none';
+        });
+    });
+
+    // Tambahkan produk terpilih ke form utama
+    document.getElementById('confirmAddProducts').addEventListener('click', function(e) {
+        e.preventDefault();
         const checkboxes = document.querySelectorAll('.product-checkbox:checked');
         if (checkboxes.length === 0) {
             alert('Pilih setidaknya satu produk');
@@ -202,154 +216,151 @@
 
         const container = document.getElementById('selected-products-container');
         
-        checkboxes.forEach((checkbox, index) => {
+        checkboxes.forEach(checkbox => {
             const productId = checkbox.value;
             const productRow = checkbox.closest('tr');
             const productName = productRow.querySelector('td:nth-child(2)').textContent;
-            
-            // Cek jika produk sudah ditambahkan
-            if (!document.querySelector(`[data-product-id="${productId}"]`)) {
-                const productIndex = document.querySelectorAll('.product-item').length;
-                
-                const productHtml = `
-                <div class="product-item border rounded-lg p-4 mb-4" data-product-id="${productId}">
-                    <div class="flex justify-between items-start mb-3">
-                        <h4 class="font-medium">${productName}</h4>
-                        <button type="button" onclick="removeProduct(this)" class="text-red-500 hover:text-red-700">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
-                            </svg>
-                        </button>
-                    </div>
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Harga -->
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Harga (Rp)</label>
-                            <input type="number" name="products[${productIndex}][unit_price]" 
-                                   class="w-full px-3 py-2 border rounded-md" required>
-                        </div>
-                        
-                        <!-- Qty -->
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Qty</label>
-                            <input type="number" step="0.01" name="products[${productIndex}][qty]" 
-                                   class="w-full px-3 py-2 border rounded-md" required>
-                        </div>
-                        
-                        <!-- Unit -->
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Unit</label>
-                            <select name="products[${productIndex}][unit_id]" 
-                                    class="w-full px-3 py-2 border rounded-md unit-select" required
-                                    onchange="updateConversion(this, ${productIndex})">
-                                <option value="">Pilih Unit</option>
-                                @foreach($units as $unit)
-                                <option value="{{ $unit->unit_id }}">{{ $unit->unit_name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        
-                        <!-- Conversion Value -->
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Nilai Konversi</label>
-                            <input type="number" step="1" name="products[${productIndex}][convertion_value]" 
-                                   class="w-full px-3 py-2 border rounded-md conversion-input" required>
-                        </div>
-                        
-                        <!-- Qty Small -->
-                        <div class="md:col-span-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Qty Satuan Kecil (Otomatis)</label>
-                            <input type="number" step="0.01" name="products[${productIndex}][qty_small]" 
-                                   class="w-full px-3 py-2 border rounded-md bg-gray-100" readonly>
-                        </div>
-                    </div>
-                    
-                    <input type="hidden" name="products[${productIndex}][product_id]" value="${productId}">
+
+            // Cegah duplikat
+            if (container.querySelector(`[data-product-id="${productId}"]`)) return;
+
+            const productIndex = container.children.length;
+            const productHtml = `
+            <div class="product-item border rounded-lg p-4 mb-4" data-product-id="${productId}">
+                <div class="flex justify-between items-start mb-3">
+                    <h4 class="font-medium">${productName}</h4>
+                    <button type="button" onclick="removeProduct(this)" class="text-red-500 hover:text-red-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
                 </div>
-                `;
-                
-                container.insertAdjacentHTML('beforeend', productHtml);
-            }
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Harga (Rp)</label>
+                        <input type="number" name="products[${productIndex}][unit_price]" class="w-full px-3 py-2 border rounded-md" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Qty</label>
+                        <input type="number" step="0.01" name="products[${productIndex}][qty]" class="w-full px-3 py-2 border rounded-md qty-input" data-index="${productIndex}" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Satuan</label>
+                        <select name="products[${productIndex}][unit_id]" class="unit-select w-full px-3 py-2 border rounded-md" data-index="${productIndex}" required>
+                            <option value="">Pilih Satuan</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Qty Small (Auto)</label>
+                        <input type="number" step="0.01" name="products[${productIndex}][qty_small]" class="w-full px-3 py-2 border rounded-md qty-small" readonly>
+                    </div>
+
+                    <input type="hidden" name="products[${productIndex}][product_id]" value="${productId}">
+                    <input type="hidden" name="products[${productIndex}][convertion_value]" class="convertion_value_input" value="">
+                </div>
+            </div>`;
+
+            container.insertAdjacentHTML('beforeend', productHtml);
+
+            // Fetch unit options dari API
+            fetchUnitsForProduct(productId, productIndex);
         });
-        
-        // Reset checkbox dan tutup modal
-        checkboxes.forEach(checkbox => checkbox.checked = false);
+
+        // Reset modal dan uncheck
+        document.querySelectorAll('.product-checkbox').forEach(chk => chk.checked = false);
         closeProductModal();
-    }
+    });
 
-    // Fungsi update konversi dan qty kecil
-    function updateConversion(selectElement, index) {
-        const unitId = selectElement.value;
-        const productItem = selectElement.closest('.product-item');
-        const qtyInput = productItem.querySelector(`input[name="products[${index}][qty]"]`);
-        const conversionInput = productItem.querySelector(`input[name="products[${index}][convertion_value]"]`);
-        const qtySmallInput = productItem.querySelector(`input[name="products[${index}][qty_small]"]`);
-        
-        // Cari data unit
-        const unit = units.find(u => u.unit_id == unitId);
-        
-        // Update conversion value (contoh: bisa diambil dari relasi produk-unit)
-        // Di sini kita set default 1, bisa disesuaikan dengan kebutuhan
-        if (conversionInput) {
-            conversionInput.value = 1;
-        }
-        
-        // Hitung ulang qty kecil saat qty atau conversion berubah
-        if (qtyInput && conversionInput && qtySmallInput) {
-            const calculateQtySmall = () => {
-                const qty = parseFloat(qtyInput.value) || 0;
-                const conversion = parseFloat(conversionInput.value) || 1;
-                qtySmallInput.value = (qty * conversion).toFixed(2);
-            };
-            
-            qtyInput.addEventListener('input', calculateQtySmall);
-            conversionInput.addEventListener('input', calculateQtySmall);
-            calculateQtySmall(); // Hitung awal
-        }
-    }
-
-    // Fungsi hapus produk
+    // Hapus produk dari list
     function removeProduct(button) {
-        const productItem = button.closest('.product-item');
-        productItem.remove();
+        button.closest('.product-item').remove();
+        // Re-index remaining products if needed
+        reindexProducts();
+    }
+
+    // Re-index products to maintain proper array indexing
+    function reindexProducts() {
+        const container = document.getElementById('selected-products-container');
+        const items = container.querySelectorAll('.product-item');
         
-        // Reindex produk yang tersisa
-        document.querySelectorAll('.product-item').forEach((item, index) => {
-            ['unit_price', 'qty', 'unit_id', 'convertion_value', 'qty_small', 'product_id'].forEach(field => {
-                const input = item.querySelector(`[name^="products["][name$="][${field}]"]`);
-                if (input) {
-                    input.name = `products[${index}][${field}]`;
+        items.forEach((item, newIndex) => {
+            // Update all the names and data-index attributes
+            const productId = item.getAttribute('data-product-id');
+            
+            // Update inputs
+            const inputs = item.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                const name = input.getAttribute('name');
+                if (name) {
+                    const newName = name.replace(/products\[\d+\]/, `products[${newIndex}]`);
+                    input.setAttribute('name', newName);
+                }
+                
+                if (input.classList.contains('qty-input') || input.classList.contains('unit-select')) {
+                    input.setAttribute('data-index', newIndex);
                 }
             });
         });
     }
 
-    // Event listeners
-    document.addEventListener('DOMContentLoaded', function() {
-        // Pencarian produk
-        document.getElementById('productSearch').addEventListener('input', function(e) {
-            const term = e.target.value.toLowerCase();
-            document.querySelectorAll('#productModalBody tr').forEach(row => {
-                const name = row.querySelector('td:nth-child(2)').textContent.toLowerCase();
-                row.style.display = name.includes(term) ? '' : 'none';
+    // Fetch satuan produk dari API dan set ke select
+    async function fetchUnitsForProduct(productId, index) {
+        try {
+            const response = await fetch(`/api/product_unit/${productId}`);
+            if (!response.ok) throw new Error('Gagal mengambil data satuan');
+            const units = await response.json();
+            const select = document.querySelector(`select.unit-select[data-index="${index}"]`);
+            if (!select) return;
+
+            select.innerHTML = '<option value="">Pilih Satuan</option>';
+            units.forEach(unit => {
+                select.insertAdjacentHTML('beforeend', 
+                    `<option value="${unit.unit_id}" 
+                            data-conversion="${unit.convertion_value}" 
+                            data-unit-small="${unit.unit_small_id}">
+                        ${unit.unit.unit_name}
+                    </option>`);
+
             });
-        });
-        
-        // Tombol tambah produk
-        document.getElementById('confirmAddProducts').addEventListener('click', function(e) {
-            e.preventDefault();
-            addSelectedProducts();
-        });
-        
-        // Tutup modal saat klik di luar
-        document.getElementById('productModal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeProductModal();
-            }
-        });
-    });
+
+            // Ketika pilihan satuan berubah, hitung ulang qty small
+            select.addEventListener('change', e => {
+                const selectedOption = e.target.selectedOptions[0];
+                const conversion = parseFloat(selectedOption?.dataset.conversion) || 0;
+
+                // Update qty small
+                const qtyInput = document.querySelector(`.qty-input[data-index="${index}"]`);
+                const qtySmallInput = document.querySelector(`.qty-small[name="products[${index}][qty_small]"]`);
+                const qty = parseFloat(qtyInput.value) || 0;
+                qtySmallInput.value = (qty * conversion).toFixed(2);
+
+                // Update hidden convertion_value input
+                const convertionInput = document.querySelector(`input.convertion_value_input[name="products[${index}][convertion_value]"]`);
+                if(convertionInput) {
+                    convertionInput.value = conversion;
+                }
+            });
+
+            // Juga update qty small saat qty diubah
+            const qtyInput = document.querySelector(`.qty-input[data-index="${index}"]`);
+            qtyInput.addEventListener('input', e => {
+                const qty = parseFloat(e.target.value) || 0;
+                const select = document.querySelector(`select.unit-select[data-index="${index}"]`);
+                const conversion = parseFloat(select.selectedOptions[0]?.dataset.conversion) || 0;
+                const qtySmallInput = document.querySelector(`.qty-small[name="products[${index}][qty_small]"]`);
+                qtySmallInput.value = (qty * conversion).toFixed(2);
+            });
+
+        } catch (error) {
+            alert('Gagal memuat data satuan produk: ' + error.message);
+        }
+    }
 </script>
+
 
 
 

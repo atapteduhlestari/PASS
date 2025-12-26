@@ -30,11 +30,19 @@ class ProductUnitController extends Controller
             'unit_id' => 'required',
             'unit_id_small' => 'required',
             'convertion_value' => 'required|numeric',
-            'unit_price' => 'required|numeric',
-            'unit_price_small' => 'required|numeric',
+            'unit_price' => 'nullable|numeric',
+            'unit_price_small' => 'nullable|numeric',
         ]);
 
-        ProductUnit::create($request->all());
+        ProductUnit::create([
+            'product_id' => $request->product_id,
+            'unit_id' => $request->unit_id,
+            'unit_id_small' => $request->unit_id_small,
+            'convertion_value' => $request->convertion_value,
+            'unit_price' => $request->unit_price ?? 0,
+            'unit_price_small' => $request->unit_price_small ?? 0,
+        ]);
+
         return redirect()->route('product_unit.index');
     }
 

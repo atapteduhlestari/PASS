@@ -87,17 +87,17 @@
                 <input type="number" name="convertion_value" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-300">
             </div>
 
-            <!-- Harga Satuan Besar -->
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Harga Satuan Besar</label>
-                <input type="number" name="unit_price" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-300">
-            </div>
+                <!-- Harga Satuan Besar -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Harga Satuan Besar</label>
+                    <input type="number" name="unit_price" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100" disabled>
+                </div>
 
-            <!-- Harga Satuan Kecil -->
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Harga Satuan Kecil</label>
-                <input type="number" name="unit_price_small" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-300">
-            </div>
+                <!-- Harga Satuan Kecil -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Harga Satuan Kecil</label>
+                    <input type="number" name="unit_price_small" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100" disabled>
+                </div>
             </div>
 
             <!-- Tombol -->
