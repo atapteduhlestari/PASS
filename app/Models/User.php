@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -12,21 +11,36 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    // ===== ROLE CONSTANT =====
+    const ROLE_ADMIN   = 'admin_pusat';
+    const ROLE_SBU     = 'sbu_koordinator';
+    const ROLE_PARTNER = 'partner';
+
     /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
+     * Mass assignable
      */
     protected $fillable = [
         'name',
         'email',
         'password',
+        'role',
+        'sbu_id',
     ];
 
     /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
+     * Relasi ke SBU
+     */
+    public function sbu()
+    {
+        return $this->belongsTo(Sbu::class, 'sbu_id');
+    }
+    public function partner()
+    {
+        return $this->belongsTo(Partner::class, 'partner_id');
+    }
+
+    /**
+     * Hidden attributes
      */
     protected $hidden = [
         'password',
@@ -34,12 +48,38 @@ class User extends Authenticatable
     ];
 
     /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
+     * Casts
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
     ];
+
+    /* =====================================================
+     | ROLE HELPERS (UNTUK CONTROLLER & BLADE)
+     ===================================================== */
+
+    public function hasRole(string|array $roles): bool
+    {
+        if (is_array($roles)) {
+            return in_array($this->role, $roles, true);
+        }
+
+        return $this->role === $roles;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isSbu(): bool
+    {
+        return $this->role === self::ROLE_SBU;
+    }
+
+    public function isPartner(): bool
+    {
+        return $this->role === self::ROLE_PARTNER;
+    }
 }

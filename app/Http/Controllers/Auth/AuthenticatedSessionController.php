@@ -9,6 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use App\Models\User;
+
 
 class AuthenticatedSessionController extends Controller
 {
@@ -23,13 +25,19 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request)
     {
         $request->authenticate();
-
         $request->session()->regenerate();
 
-        return redirect()->intended(RouteServiceProvider::HOME);
+        $user = auth()->user();
+
+        return match ($user->role) {
+            User::ROLE_ADMIN => redirect('/admin/dashboard'),
+            User::ROLE_SBU => redirect('/sbu/dashboard'),
+            User::ROLE_PARTNER => redirect('/partner/dashboard'),
+            default => redirect('/')
+        };
     }
 
     /**

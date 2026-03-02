@@ -45,7 +45,7 @@
             <!-- Header dengan tombol Tambah Unit -->
             <div class="mb-6 flex justify-between items-center">
                 <h2 class="text-lg font-semibold text-gray-900">Daftar Unit</h2>
-                <a href="{{ route('unit.create') }}" 
+                <a href="{{ route('admin.unit.create') }}" 
                 class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition ease-in-out duration-150">
                     <svg class="w-4 h-4 mr-2 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
@@ -71,14 +71,14 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center space-x-4">
-                                    <a href="{{ route('unit.edit', $unit->unit_id) }}" 
+                                    <a href="{{ route('admin.unit.edit', $unit->unit_id) }}" 
                                     class="bg-blue-100 text-blue-600 hover:bg-blue-200 p-1.5 rounded-md transition duration-150">
                                         <x-heroicon-o-pencil-square class="w-5 h-5" />
                                     </a>
 
                                     <span class="mx-1 text-gray-300">|</span>
 
-                                    <form action="{{ route('unit.destroy', $unit->unit_id) }}" method="POST" class="inline">
+                                    <form action="{{ route('admin.unit.destroy', $unit->unit_id) }}" method="POST" class="inline">
                                         @csrf @method('DELETE')
                                         <button type="button"
                                                 onclick="confirm('Yakin hapus unit ini?') && this.form.submit()" 

@@ -45,7 +45,7 @@
             <div class="flex justify-between items-center mb-8">
                 <h2 class="text-2xl font-bold text-gray-800">Tambah Unit Baru</h2>
             </div>
-            <form action="{{ route('unit.store') }}" method="POST" class="space-y-6">
+            <form action="{{ route('admin.unit.store') }}" method="POST" class="space-y-6">
                 @csrf
 
                 <!-- Nama Unit -->
@@ -58,7 +58,7 @@
 
                 <!-- Tombol -->
                 <div class="flex justify-end space-x-3 pt-4">
-                <a href="{{ route('unit.index') }}"
+                <a href="{{ route('admin.unit.index') }}"
                     class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition duration-300">
                     Batal
                 </a>

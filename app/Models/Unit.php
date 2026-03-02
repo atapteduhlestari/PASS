@@ -11,5 +11,9 @@ class Unit extends Model
     public $timestamps = false;
 
     protected $fillable = ['unit_name'];
-    
+
+    public function products()
+    {
+        return $this->hasMany(Product::class, 'unit_id', 'unit_id');
+    }
 }

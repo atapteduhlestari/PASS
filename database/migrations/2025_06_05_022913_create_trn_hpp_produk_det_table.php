@@ -11,17 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('trn_hpp_produk_det', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('hpp_produk_id'); // FK ke trn_hpp_produk
-            $table->unsignedBigInteger('product_id');    // Bahan baku
-            $table->decimal('hpp_price', 15, 2)->default(0); // Harga bahan dari forecast pembelian
-            $table->string('keterangan')->nullable();
-            $table->timestamps();
+        // Schema::create('trn_hpp_produk_det', function (Blueprint $table) {
+        //     $table->id();
+        //     $table->unsignedBigInteger('hpp_produk_id'); // FK ke trn_hpp_produk
+        //     $table->unsignedBigInteger('product_id');    // Bahan baku
+        //     $table->decimal('hpp_price', 15, 2)->default(0); // Harga bahan dari forecast pembelian
+        //     $table->string('keterangan')->nullable();
+        //     $table->timestamps();
 
-            // Foreign key constraints (optional)
-            $table->foreign('hpp_produk_id')->references('id')->on('trn_hpp_produk')->onDelete('cascade');
-        });
+        //     // Foreign key constraints (optional)
+        //     $table->foreign('hpp_produk_id')->references('id')->on('trn_hpp_produk')->onDelete('cascade');
+        // });
     }
 
     /**
@@ -29,6 +29,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('trn_hpp_produk_det');
+        // Schema::dropIfExists('trn_hpp_produk_det');
     }
 };

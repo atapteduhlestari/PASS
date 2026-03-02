@@ -41,7 +41,7 @@
     </x-slot>
 
     <div class="p-4">
-        <form method="POST" action="{{ route('kategori.store') }}">
+        <form method="POST" action="{{ route('admin.kategori.store') }}">
             @csrf
             <label>Kategori:</label>
             <input type="text" name="category_name" class="border rounded px-2 py-1">

@@ -11,13 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('sales_orders', function (Blueprint $table) {
-            $table->id();
-            $table->string('invoice_number')->unique();
-            $table->decimal('total', 15, 2);
-            $table->string('payment_method')->default('cash');
-            $table->timestamps();
-        });
+
     }
 
     /**

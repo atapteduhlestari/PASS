@@ -24,11 +24,10 @@
 
                     <div class="flex flex-wrap gap-2 justify-end">
 
-                        <a href="{{ route('mitra.purchase-orders.print') }}"
-                           target="_blank"
-                           class="px-4 py-2 bg-gray-800 text-white rounded hover:bg-gray-900">
-                            Print PO
+                        <a href="{{ route('mitra.purchase-orders.print', 1) }}">
+                            Print
                         </a>
+
 
                         <button type="button"
                                 class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">

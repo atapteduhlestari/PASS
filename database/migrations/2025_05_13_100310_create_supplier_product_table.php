@@ -11,17 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('supplier_product', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('supplier_id');
-            $table->unsignedBigInteger('product_id');
-            $table->decimal('price', 12, 2);
-            $table->string('unit');
-            $table->timestamps();
+        // Schema::create('supplier_product', function (Blueprint $table) {
+        //     $table->id();
+        //     $table->unsignedBigInteger('supplier_id');
+        //     $table->unsignedBigInteger('product_id');
+        //     $table->decimal('price', 12, 2);
+        //     $table->string('unit');
+        //     $table->timestamps();
 
-            $table->foreign('supplier_id')->references('supplier_id')->on('mst_supplier')->onDelete('cascade');
-            $table->foreign('product_id')->references('product_id')->on('mst_product')->onDelete('cascade');
-        });
+        //     $table->foreign('supplier_id')->references('supplier_id')->on('mst_supplier')->onDelete('cascade');
+        //     $table->foreign('product_id')->references('product_id')->on('mst_product')->onDelete('cascade');
+        // });
     }
 
     /**
@@ -29,6 +29,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('supplier_product');
+        // Schema::dropIfExists('supplier_product');
     }
 };

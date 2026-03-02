@@ -45,7 +45,7 @@
         <div class="bg-white shadow rounded-lg p-6">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-lg font-semibold text-gray-700">Daftar Kategori Produk</h2>
-                <a href="{{ route('kategori.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                <a href="{{ route('admin.kategori.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
                     + Tambah Kategori
                 </a>
             </div>
@@ -66,8 +66,8 @@
                                 <td class="px-4 py-2">{{ $cat->category_name }}</td>
                                 <td class="px-4 py-2">
                                     <div class="flex gap-2">
-                                        <a href="{{ route('kategori.edit', $cat->id) }}" class="text-blue-600 hover:underline text-sm">Edit</a>
-                                        <form action="{{ route('kategori.destroy', $cat->id) }}" method="POST" onsubmit="return confirm('Hapus kategori ini?')">
+                                        <a href="{{ route('admin.kategori.edit', $cat->id) }}" class="text-blue-600 hover:underline text-sm">Edit</a>
+                                        <form action="{{ route('admin.kategori.destroy', $cat->id) }}" method="POST" onsubmit="return confirm('Hapus kategori ini?')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-red-600 hover:underline text-sm">Hapus</button>

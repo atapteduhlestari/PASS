@@ -22,6 +22,6 @@ class CategoryController extends Controller
     {
         $request->validate(['category_name' => 'required']);
         Category::create($request->only('category_name'));
-        return redirect()->route('kategori.index')->with('success', 'Kategori berhasil ditambahkan.');
+        return redirect()->route('admin.kategori.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
 }

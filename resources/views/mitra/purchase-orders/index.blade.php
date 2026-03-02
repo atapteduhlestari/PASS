@@ -70,10 +70,10 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-center space-x-2">
-                                    <a href="{{ route('mitra.purchase-orders.show') }}"
-                                       class="text-blue-600 hover:underline">
+                                    <a href="{{ route('mitra.purchase-orders.show', 1) }}">
                                         Detail
                                     </a>
+
                                 </td>
                             </tr>
 

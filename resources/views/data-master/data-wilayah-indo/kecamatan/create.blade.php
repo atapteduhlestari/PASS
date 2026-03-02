@@ -1,49 +1,66 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">Tambah Kecamatan</h2>
+        <h2 class="font-semibold text-xl text-gray-800">
+            Tambah Kecamatan
+        </h2>
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="bg-white shadow rounded-lg p-6 space-y-6">
+        <div class="max-w-xl mx-auto sm:px-6 lg:px-8">
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="text-sm font-medium">Provinsi</label>
-                        <select class="mt-1 w-full rounded border-gray-300">
-                            <option>DKI Jakarta</option>
+            <div class="bg-white shadow sm:rounded-lg p-6">
+
+                <form method="POST" action="{{ route('admin.kecamatan.store') }}">
+                    @csrf
+
+                    {{-- KODE --}}
+                    <div class="mb-4">
+                        <label class="block mb-1 font-medium">Kode Kecamatan</label>
+                        <input type="text" name="id"
+                               class="w-full border rounded px-3 py-2"
+                               required>
+                    </div>
+
+                    {{-- KABUPATEN --}}
+                    <div class="mb-4">
+                        <label class="block mb-1 font-medium">
+                            Kabupaten / Kota
+                        </label>
+                        <select name="parent_id"
+                                class="w-full border rounded px-3 py-2"
+                                required>
+                            <option value="">-- Pilih --</option>
+                            @foreach($kabupaten as $item)
+                                <option value="{{ $item->id }}">
+                                    {{ ucfirst($item->jenis).' '.$item->nama }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
 
-                    <div>
-                        <label class="text-sm font-medium">Kabupaten</label>
-                        <select class="mt-1 w-full rounded border-gray-300">
-                            <option>Jakarta Timur</option>
-                        </select>
+                    {{-- NAMA --}}
+                    <div class="mb-4">
+                        <label class="block mb-1 font-medium">
+                            Nama Kecamatan
+                        </label>
+                        <input type="text" name="nama"
+                               class="w-full border rounded px-3 py-2"
+                               required>
                     </div>
 
-                    <div>
-                        <label class="text-sm font-medium">ID Kecamatan</label>
-                        <input type="text" value="317102"
-                               class="mt-1 w-full rounded border-gray-300">
+                    <div class="flex justify-end">
+                        <a href="{{ route('admin.kecamatan.index') }}"
+                           class="mr-3 px-4 py-2 bg-gray-400 text-white rounded">
+                            Batal
+                        </a>
+
+                        <button type="submit"
+                                class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                            Simpan
+                        </button>
                     </div>
 
-                    <div>
-                        <label class="text-sm font-medium">Nama Kecamatan</label>
-                        <input type="text" value="Duren Sawit"
-                               class="mt-1 w-full rounded border-gray-300">
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-3 border-t pt-4">
-                    <a href="{{ route('wilayah.kecamatan.index') }}"
-                       class="px-4 py-2 bg-gray-200 rounded">
-                        Kembali
-                    </a>
-                    <button class="px-6 py-2 bg-blue-600 text-white rounded">
-                        Simpan
-                    </button>
-                </div>
+                </form>
 
             </div>
         </div>

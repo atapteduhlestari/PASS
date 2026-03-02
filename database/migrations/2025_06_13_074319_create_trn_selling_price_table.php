@@ -11,18 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('trn_selling_price', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('forecast_id');
-            $table->integer('total_produk')->default(0);
-            $table->double('total_harga_jual')->default(0);
-            $table->unsignedBigInteger('create_user')->nullable();
-            $table->timestamp('create_date')->nullable();
-            $table->unsignedBigInteger('update_user')->nullable();
-            $table->timestamp('update_date')->nullable();
+        // Schema::create('trn_selling_price', function (Blueprint $table) {
+        //     $table->id();
+        //     $table->unsignedBigInteger('forecast_id');
+        //     $table->integer('total_produk')->default(0);
+        //     $table->double('total_harga_jual')->default(0);
+        //     $table->unsignedBigInteger('create_user')->nullable();
+        //     $table->timestamp('create_date')->nullable();
+        //     $table->unsignedBigInteger('update_user')->nullable();
+        //     $table->timestamp('update_date')->nullable();
 
-            $table->foreign('forecast_id')->references('forecast_id')->on('trn_forecast_sales')->onDelete('cascade');
-        });
+        //     $table->foreign('forecast_id')->references('forecast_id')->on('trn_forecast_sales')->onDelete('cascade');
+        // });
     }
 
     /**
@@ -30,6 +30,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('trn_selling_price');
+        // Schema::dropIfExists('trn_selling_price');
     }
 };

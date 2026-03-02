@@ -6,73 +6,61 @@
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="bg-white shadow rounded-lg p-6 space-y-4"
-                 x-data="{ openDetail:false }">
+        <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
 
-                {{-- TOOLBAR TABLE --}}
-                <div class="flex justify-end">
-                    <a href="{{ route('wilayah.kecamatan.create') }}"
+            <div class="bg-white shadow sm:rounded-lg p-6">
+
+                <div class="flex justify-between mb-4">
+                    <a href="{{ route('admin.kecamatan.create') }}"
                        class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
                         + Tambah Kecamatan
                     </a>
                 </div>
 
-                {{-- TABLE --}}
-                <table class="w-full border">
-                    <thead class="bg-gray-100">
-                        <tr>
-                            <th class="px-4 py-2 text-left">ID</th>
-                            <th class="px-4 py-2 text-left">Provinsi</th>
-                            <th class="px-4 py-2 text-left">Kabupaten</th>
-                            <th class="px-4 py-2 text-left">Kecamatan</th>
-                            <th class="px-4 py-2 text-center">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="border-t">
-                            <td class="px-4 py-2">31.01.01</td>
-                            <td class="px-4 py-2">DKI Jakarta</td>
-                            <td class="px-4 py-2">Jakarta Timur</td>
-                            <td class="px-4 py-2 font-medium">Duren Sawit</td>
-                            <td class="px-4 py-2 text-center space-x-3">
-                                <button @click="openDetail=true"
-                                        class="text-blue-600 hover:underline">
-                                    Detail
-                                </button>
-                                <a href="{{ route('wilayah.kecamatan.edit') }}"
-                                   class="text-yellow-600 hover:underline">
-                                    Edit
-                                </a>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full border border-gray-200">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="px-4 py-2 border">Kode</th>
+                                <th class="px-4 py-2 border">Nama</th>
+                                <th class="px-4 py-2 border">Kabupaten / Kota</th>
+                                <th class="px-4 py-2 border">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($kecamatan as $item)
+                                <tr>
+                                    <td class="px-4 py-2 border">{{ $item->id }}</td>
+                                    <td class="px-4 py-2 border">{{ $item->nama }}</td>
+                                    <td class="px-4 py-2 border">
+                                        {{ optional($item->parent)->jenis 
+                                            ? ucfirst($item->parent->jenis).' '.$item->parent->nama 
+                                            : optional($item->parent)->nama }}
+                                    </td>
+                                    <td class="px-4 py-2 border text-center">
+                                        <a href="{{ route('admin.kecamatan.edit',$item->id) }}"
+                                           class="text-blue-600 hover:underline">Edit</a>
 
-                {{-- MODAL DETAIL --}}
-                <div x-show="openDetail"
-                     x-transition
-                     class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+                                        <form action="{{ route('admin.kecamatan.delete',$item->id) }}"
+                                              method="POST"
+                                              class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    onclick="return confirm('Yakin hapus?')"
+                                                    class="text-red-600 hover:underline ml-2">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
 
-                    <div class="bg-white w-full max-w-md rounded-lg p-6">
-                        <h3 class="font-semibold text-lg mb-4">
-                            Detail Kecamatan
-                        </h3>
-
-                        <div class="space-y-2 text-sm">
-                            <p><strong>ID Kecamatan:</strong> 31.01.01</p>
-                            <p><strong>Provinsi:</strong> DKI Jakarta</p>
-                            <p><strong>Kabupaten:</strong> Jakarta Timur</p>
-                            <p><strong>Nama Kecamatan:</strong> Duren Sawit</p>
-                        </div>
-
-                        <div class="flex justify-end mt-6">
-                            <button @click="openDetail=false"
-                                    class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">
-                                Tutup
-                            </button>
-                        </div>
-                    </div>
+                <div class="mt-4">
+                    {{ $kecamatan->links() }}
                 </div>
 
             </div>

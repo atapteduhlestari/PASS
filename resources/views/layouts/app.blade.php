@@ -46,6 +46,7 @@
 
         </div>
     </div>
-
+   {{-- STACK JS PER PAGE --}}
+    @stack('scripts')
 </body>
 </html>

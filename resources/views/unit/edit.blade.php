@@ -20,15 +20,15 @@
                     </x-slot>
 
                     <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
+                        <x-dropdown-link :href="route('admin.profile.edit')">
                             {{ __('Profile') }}
                         </x-dropdown-link>
 
                         <!-- Authentication -->
-                        <form method="POST" action="{{ route('logout') }}">
+                        <form method="POST" action="{{ route('admin.logout') }}">
                             @csrf
 
-                            <x-dropdown-link :href="route('logout')"
+                            <x-dropdown-link :href="route('admin.logout')"
                                     onclick="event.preventDefault();
                                                 this.closest('form').submit();">
                                 {{ __('Log Out') }}
@@ -46,7 +46,7 @@
             <div class="flex justify-between items-center mb-8">
                 <h2 class="text-2xl font-bold text-gray-800">Edit Unit</h2>
             </div>
-            <form action="{{ route('unit.update', $unit) }}" method="POST" class="space-y-6">
+            <form action="{{ route('admin.unit.update', $unit) }}" method="POST" class="space-y-6">
                 @csrf
                 @method('PUT')
 
@@ -60,7 +60,7 @@
 
                 <!-- Tombol -->
                 <div class="flex justify-end space-x-3 pt-4">
-                    <a href="{{ route('unit.index') }}"
+                    <a href="{{ route('admin.unit.index') }}"
                         class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition duration-300">
                         Batal
                     </a>

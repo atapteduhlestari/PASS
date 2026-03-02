@@ -6,70 +6,96 @@
     </x-slot>
 
     <div class="py-6">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="bg-white shadow rounded-lg p-6 space-y-4">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white shadow rounded-lg p-6">
 
-                {{-- TOOLBAR TABLE --}}
-                <div class="flex justify-end">
-                    <a href="{{ route('wilayah.kabupaten.create') }}"
-                       class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-                        + Tambah Kabupaten
-                    </a>
+                {{-- Toolbar tabel --}}
+                <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3 mb-4">
+                    <div class="text-sm text-gray-600">
+                        Total Data: <strong>{{ $kabupaten->total() }}</strong>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        {{-- Per Page --}}
+                        <form method="GET">
+                            <select name="per_page"
+                                    onchange="this.form.submit()"
+                                    class="border rounded px-2 py-1 text-sm">
+                                <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10</option>
+                                <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50</option>
+                                <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100</option>
+                            </select>
+                        </form>
+
+                        <a href="{{ route('admin.kabupaten.create') }}"
+                           class="px-3 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">
+                            + Tambah Kabupaten
+                        </a>
+                    </div>
                 </div>
 
-                {{-- TABLE --}}
-                <table class="w-full border">
-                    <thead class="bg-gray-100">
-                        <tr>
-                            <th class="px-4 py-2 text-left">ID</th>
-                            <th class="px-4 py-2 text-left">Provinsi</th>
-                            <th class="px-4 py-2 text-left">Kabupaten / Kota</th>
-                            <th class="px-4 py-2 text-center">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="border-t">
-                            <td class="px-4 py-2">31.01</td>
-                            <td class="px-4 py-2">DKI Jakarta</td>
-                            <td class="px-4 py-2 font-medium">Jakarta Timur</td>
-                            <td class="px-4 py-2 text-center space-x-3">
-                                <button @click="openDetail = true"
-                                        class="text-blue-600 hover:underline">
-                                    Detail
-                                </button>
-                                <a href="{{ route('wilayah.kabupaten.edit') }}"
-                                   class="text-yellow-600 hover:underline">
-                                    Edit
-                                </a>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                {{-- Tabel --}}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm border">
+                        <thead class="bg-gray-100 border-b">
+                            <tr>
+                                <th class="px-4 py-3 text-left w-16">ID</th>
+                                <th class="px-4 py-3 text-left">Provinsi</th>
+                                <th class="px-4 py-3 text-left">Nama Kabupaten</th>
+                                <th class="px-4 py-3 text-center w-40">Aksi</th>
+                            </tr>
+                        </thead>
 
-                {{-- MODAL DETAIL --}}
-                <div x-data="{ openDetail:false }"
-                     x-show="openDetail"
-                     x-transition
-                     class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+                        <tbody class="divide-y">
+                            @forelse ($kabupaten as $item)
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-4 py-3">
+                                        {{ $item->id }}
+                                    </td>
 
-                    <div class="bg-white w-full max-w-md rounded-lg p-6">
-                        <h3 class="font-semibold text-lg mb-4">
-                            Detail Kabupaten / Kota
-                        </h3>
+                                    <td class="px-4 py-3">
+                                        {{ $item->parent?->nama ?? '-' }}
+                                    </td>
 
-                        <div class="space-y-2 text-sm">
-                            <p><strong>ID:</strong> 31.01</p>
-                            <p><strong>Provinsi:</strong> DKI Jakarta</p>
-                            <p><strong>Nama:</strong> Jakarta Timur</p>
-                        </div>
+                                    <td class="px-4 py-3 font-medium">
+                                        {{ $item->nama_lengkap }}
+                                    </td>
 
-                        <div class="flex justify-end mt-6">
-                            <button @click="openDetail=false"
-                                    class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">
-                                Tutup
-                            </button>
-                        </div>
-                    </div>
+                                    <td class="px-4 py-3">
+                                        <div class="flex justify-center gap-2">
+                                            <a href="{{ route('admin.kabupaten.edit', $item->id) }}"
+                                               class="px-3 py-1 text-xs bg-yellow-500 text-white rounded hover:bg-yellow-600">
+                                                Edit
+                                            </a>
+
+                                            <form action="{{ route('admin.kabupaten.delete', $item->id) }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('Hapus data?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit"
+                                                        class="px-3 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4"
+                                        class="px-4 py-6 text-center text-gray-500">
+                                        Data kosong
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                {{-- Pagination --}}
+                <div class="mt-4">
+                    {{ $kabupaten->links() }}
                 </div>
 
             </div>

@@ -23,15 +23,6 @@
                                class="mt-1 w-full rounded border-gray-300">
                     </div>
 
-                    {{-- <div>
-                        <label class="text-sm font-medium">Jenis Mitra</label>
-                        <select class="mt-1 w-full rounded border-gray-300">
-                            <option>Distributor</option>
-                            <option>Reseller</option>
-                            <option>Kontraktor</option>
-                        </select>
-                    </div> --}}
-
                     <div>
                         <label class="text-sm font-medium">NPWP</label>
                         <input type="text" value="01.234.567.8-999.000"
