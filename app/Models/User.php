@@ -15,6 +15,7 @@ class User extends Authenticatable
     const ROLE_ADMIN   = 'admin_pusat';
     const ROLE_SBU     = 'sbu_koordinator';
     const ROLE_PARTNER = 'partner';
+    const ROLE_ADMIN_PROYEK = 'admin_proyek';
 
     /**
      * Mass assignable
@@ -25,14 +26,15 @@ class User extends Authenticatable
         'password',
         'role',
         'sbu_id',
+        'partner_id'
     ];
 
     /**
      * Relasi ke SBU
      */
-    public function sbu()
+    public function sbuKoordinator()
     {
-        return $this->belongsTo(Sbu::class, 'sbu_id');
+        return $this->belongsTo(SbuKoordinator::class, 'sbu_id');
     }
     public function partner()
     {
@@ -67,7 +69,10 @@ class User extends Authenticatable
 
         return $this->role === $roles;
     }
-
+public function isAdminProyek(): bool
+    {
+        return $this->role === self::ROLE_ADMIN_PROYEK;
+    }
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;

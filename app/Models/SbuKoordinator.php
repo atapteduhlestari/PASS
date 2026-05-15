@@ -5,10 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Str;  
+use App\Traits\LogsActivity; 
+
 
 class SbuKoordinator extends Model
 {
     use HasFactory, SoftDeletes;
+  use LogsActivity;  // Gunakan trait
+
 
     protected $table = 'sbu_koordinators';
 
@@ -18,6 +23,7 @@ class SbuKoordinator extends Model
         'email',
         'telp',
         'alamat',
+        'slug'
     ];
 
     /* ======================
@@ -54,5 +60,26 @@ class SbuKoordinator extends Model
     public function customers()
     {
         return $this->hasMany(Customer::class, 'sbu_koordinator_id');
+    }
+    protected static function boot()
+    {
+        parent::boot();
+        
+        static::creating(function ($model) {
+            $model->slug = static::generateUniqueSlug();
+        });
+    }
+    
+    public static function generateUniqueSlug($length = 16)
+    {
+        do {
+            $slug = Str::random($length);
+        } while (static::where('slug', $slug)->exists());
+        
+        return $slug;
+    }
+     public function getRouteKeyName()
+    {
+        return 'slug';
     }
 }

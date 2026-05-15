@@ -71,8 +71,8 @@
                         id="wilayah_jenis"
                         class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
                     <option value="">-- Pilih Jenis --</option>
-                    <option value="kabupaten">Kabupaten</option>
-                    <option value="kota">Kota</option>
+                    <option value="Kabupaten">Kabupaten</option>
+                    <option value="Kota">Kota</option>
                 </select>
             </div>
 
@@ -155,36 +155,41 @@
 
     window._openCreateModal = openCreateModal;
 
-    /* ========================================================
-     * OPEN EDIT
-     * ======================================================== */
-    function openEditModal(id, nama, parentId, tipe, jenis) {
-        document.getElementById('modalTitle').innerText = "Edit Wilayah";
+   /* ========================================================
+ * OPEN EDIT
+ * ======================================================== */
+function openEditModal(id, nama, parentId, tipe, jenis) {
+    document.getElementById('modalTitle').innerText = "Edit Wilayah";
 
-        const form = document.getElementById('wilayahForm');
-        form.action = `/admin/master/wilayah/${id}`;
-        document.getElementById('formMethod').value = "PUT";
+    const form = document.getElementById('wilayahForm');
+    form.action = `/admin/master/wilayah/${id}`;
+    document.getElementById('formMethod').value = "PUT";
 
-        // ID readonly saat edit
-        document.getElementById('wilayah_id').value = id;
-        document.getElementById('wilayah_id').disabled = true;
+    // ID readonly saat edit
+    document.getElementById('wilayah_id').value = id;
+    document.getElementById('wilayah_id').disabled = true;
 
-        document.getElementById('wilayah_nama').value = nama;
-        document.getElementById('wilayah_tipe').value = tipe;
-        document.getElementById('wilayah_jenis').value = jenis ?? '';
-
-        resetParentFields();
-        handleTipeChange();
-
-        // Set nilai parent setelah tipe ditampilkan
-        if (tipe === 'kabkota') {
-            document.getElementById('wilayah_parent_provinsi').value = parentId ?? '';
-        } else if (tipe === 'kecamatan') {
-            setKecamatanParent(parentId);
-        }
-
-        showModal();
+    document.getElementById('wilayah_nama').value = nama;
+    document.getElementById('wilayah_tipe').value = tipe;
+    
+    // Set jenis dropdown sesuai value dari database (langsung, tanpa lowercase)
+    const jenisSelect = document.getElementById('wilayah_jenis');
+    if (jenisSelect && jenis) {
+        jenisSelect.value = jenis;  // Langsung pakai value asli dari database
     }
+
+    resetParentFields();
+    handleTipeChange();
+
+    // Set nilai parent setelah tipe ditampilkan
+    if (tipe === 'kabkota') {
+        document.getElementById('wilayah_parent_provinsi').value = parentId ?? '';
+    } else if (tipe === 'kecamatan') {
+        setKecamatanParent(parentId);
+    }
+
+    showModal();
+}
 
     window._openEditModal = openEditModal;
 

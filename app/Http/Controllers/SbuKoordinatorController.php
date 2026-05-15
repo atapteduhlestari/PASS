@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SbuKoordinator;
+use App\Models\Partner;
 use App\Models\SbuKoordinatorWilayah;
 use App\Models\WilayahIndo;
 use Illuminate\Http\Request;
@@ -116,6 +117,8 @@ class SbuKoordinatorController extends Controller
             'provinsi_id.*'    => 'required|distinct|exists:wilayah_indo,id',
         ]);
 
+        
+
         DB::transaction(function () use ($validated) {
             $sbu = SbuKoordinator::create([
                 'nama_sbu'         => $validated['nama_sbu'],
@@ -186,20 +189,43 @@ class SbuKoordinatorController extends Controller
             }
         });
 
-        return redirect()
-            ->route('admin.sbu.index')
-            ->with('success', 'Data SBU Koordinator berhasil diperbarui.');
+       return redirect()
+    ->route('admin.sbu.show', $sbu)
+    ->with('success', 'Data SBU Koordinator berhasil diperbarui.'); 
     }
 
     /* =========================
      * SHOW
      * ========================= */
-    public function show(SbuKoordinator $sbu)
-    {
-        $sbu->load('provinsis');
-
-        return view('data-master.sbu-koordinator.show', compact('sbu'));
+ public function show(SbuKoordinator $sbu)
+{
+    // Load provinsi
+    $sbu->load('provinsis');
+    
+    foreach ($sbu->provinsis as $provinsi) {
+        // Hitung jumlah partner aktif di provinsi
+        $provinsi->partners_count = Partner::where('provinsi_id', $provinsi->id)
+            ->where('status_partner', 'aktif')
+            ->count();
+        
+        // Ambil kabupaten/kota berdasarkan id yang panjangnya 5 digit dan dimulai dengan id provinsi
+        $kabupatens = WilayahIndo::where('id', 'LIKE', $provinsi->id . '%')
+            ->whereRaw('LENGTH(id) = 5') // id dengan panjang 5 digit
+            ->where('tipe', 'kabkota')
+            ->get();
+        
+        foreach ($kabupatens as $kabupaten) {
+            // Hitung jumlah partner aktif di kabupaten
+            $kabupaten->partners_count = Partner::where('kabupaten_id', $kabupaten->id)
+                ->where('status_partner', 'aktif')
+                ->count();
+        }
+        
+        $provinsi->kabupatens = $kabupatens;
     }
+    
+    return view('data-master.sbu-koordinator.show', compact('sbu'));
+}
 
     /* =========================
      * DESTROY

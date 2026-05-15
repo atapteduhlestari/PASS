@@ -11,9 +11,14 @@ class AdminUserSeeder extends Seeder
     public function run(): void
     {
         User::create([
-            'name' => 'Admin2',
-            'email' => 'admin@contoh.com',
-            'password' => Hash::make('password'),
+            'name' => 'Partner A',
+            'email' => 'partner@contoh.com',
+            'password' => Hash::make('password123'),
+            'email_verified_at' => now(), // Jika ada kolom verifikasi
+            'role' => 'partner', // Jika ada kolom role
+            'partner_id' => '1',
         ]);
+        
+        $this->command->info('Admin user berhasil dibuat!');
     }
 }

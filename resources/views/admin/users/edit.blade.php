@@ -54,6 +54,7 @@
                             class="w-full rounded border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                             required>
                         <option value="">-- Pilih Role --</option>
+                        <option value="admin_proyek" {{ old('role', $user->role) == 'admin_proyek' ? 'selected' : '' }}>Admin Proyek</option>
                         <option value="admin_pusat" {{ old('role', $user->role) == 'admin_pusat' ? 'selected' : '' }}>Admin Pusat</option>
                         <option value="sbu_koordinator" {{ old('role', $user->role) == 'sbu_koordinator' ? 'selected' : '' }}>SBU Koordinator</option>
                         <option value="partner" {{ old('role', $user->role) == 'partner' ? 'selected' : '' }}>Partner</option>

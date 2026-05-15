@@ -21,7 +21,7 @@
 
     <form id="form-sbu"
           method="POST"
-          action="{{ route('admin.sbu.update', $sbu->id) }}"
+          action="{{ route('admin.sbu.update', $sbu) }}"
           class="space-y-4">
         @csrf
         @method('PUT')

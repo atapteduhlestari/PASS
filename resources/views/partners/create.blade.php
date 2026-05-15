@@ -31,32 +31,33 @@
                         <div class="p-6 space-y-4 border-r border-gray-200">
 
                             {{-- SBU --}}
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">SBU</label>
-                                @if(auth()->user()->isSbu())
-                                    <input type="hidden"
-                                           id="sbu_id"
-                                           name="sbu_koordinator_id"
-                                           value="{{ auth()->user()->sbu_koordinator_id }}">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">SBU</label>
+                            @if(auth()->user()->isSbu())
+                                {{-- 🔥 PERBAIKAN: Gunakan sbu_id, bukan sbu_koordinator_id --}}
+                                <input type="hidden"
+                                    id="sbu_id"
+                                    name="sbu_koordinator_id"
+                                    value="{{ auth()->user()->sbu_id }}">  {{-- PERBAIKAN DI SINI --}}
 
-                                    <input type="text"
-                                           readonly
-                                           value="{{ $sbus->first()->nama_sbu }}"
-                                           class="w-full px-3 py-2 rounded border border-gray-300 bg-gray-50 text-gray-700">
-                                @else
-                                    <select name="sbu_koordinator_id"
-                                            id="sbu_id"
-                                            class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700"
-                                            required>
-                                        <option value="">-- Pilih SBU --</option>
-                                        @foreach($sbus as $sbu)
-                                            <option value="{{ $sbu->id }}">
-                                                {{ $sbu->nama_sbu }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                @endif
-                            </div>
+                                <input type="text"
+                                    readonly
+                                    value="{{ $sbus->first()->nama_sbu }}"
+                                    class="w-full px-3 py-2 rounded border border-gray-300 bg-gray-50 text-gray-700">
+                            @else
+                                <select name="sbu_koordinator_id"
+                                        id="sbu_id"
+                                        class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700"
+                                        required>
+                                    <option value="">-- Pilih SBU --</option>
+                                    @foreach($sbus as $sbu)
+                                        <option value="{{ $sbu->id }}">
+                                            {{ $sbu->nama_sbu }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @endif
+                        </div>
 
                             {{-- PROVINSI --}}
                             <div>
@@ -440,44 +441,46 @@
                     kontrak.classList.toggle('hidden', this.value !== 'aktif');
                 });
 
-                function loadProvinsi(sbuId) {
-                    provinsi.innerHTML = '<option>Loading...</option>';
-                    kabupaten.innerHTML = '<option value="">-- Pilih Kabupaten / Kota --</option>';
+function loadProvinsi(sbuId) {
+    provinsi.innerHTML = '<option>Loading...</option>';
+    kabupaten.innerHTML = '<option value="">-- Pilih Kabupaten / Kota --</option>';
 
-                    fetch(`/admin/ajax/wilayah/provinsi/${sbuId}`)
-                        .then(res => res.json())
-                        .then(data => {
-                            provinsi.innerHTML = '<option value="">-- Pilih Provinsi --</option>';
+    fetch(`/ajax/wilayah/provinsi/${sbuId}`)
+        .then(res => res.json())
+        .then(data => {
+            provinsi.innerHTML = '<option value="">-- Pilih Provinsi --</option>';
 
-                            data.forEach(row => {
-                                provinsi.innerHTML += 
-                                    `<option value="${row.id}">${row.nama}</option>`;
-                            });
-                        })
-                        .catch(err => {
-                            console.error(err);
-                            provinsi.innerHTML = '<option value="">Gagal load</option>';
-                        });
-                }
+            data.forEach(row => {
+                // Langsung panggil row.kode dan row.nama
+                provinsi.innerHTML += 
+                    `<option value="${row.id}">${row.id} - ${row.nama}</option>`;
+            });
+        })
+        .catch(err => {
+            console.error('Error loading provinsi:', err);
+            provinsi.innerHTML = '<option value="">Gagal load</option>';
+        });
+}
 
-                function loadKabupaten(provId) {
-                    kabupaten.innerHTML = '<option>Loading...</option>';
+function loadKabupaten(provId) {
+    kabupaten.innerHTML = '<option>Loading...</option>';
 
-                    fetch(`/admin/ajax/wilayah/kabupaten/${provId}`)
-                        .then(res => res.json())
-                        .then(data => {
-                            kabupaten.innerHTML = '<option value="">-- Pilih Kabupaten / Kota --</option>';
+    fetch(`/ajax/wilayah/kabupaten/${provId}`)
+        .then(res => res.json())
+        .then(data => {
+            kabupaten.innerHTML = '<option value="">-- Pilih Kabupaten / Kota --</option>';
 
-                            data.forEach(row => {
-                                kabupaten.innerHTML += 
-                                    `<option value="${row.id}">${row.nama}</option>`;
-                            });
-                        })
-                        .catch(err => {
-                            console.error(err);
-                            kabupaten.innerHTML = '<option value="">Gagal load</option>';
-                        });
-                }
+            data.forEach(row => {
+                // Langsung panggil row.kode dan row.nama
+                kabupaten.innerHTML += 
+                    `<option value="${row.id}">${row.id} - ${row.nama}</option>`;
+            });
+        })
+        .catch(err => {
+            console.error('Error loading kabupaten:', err);
+            kabupaten.innerHTML = '<option value="">Gagal load</option>';
+        });
+}
 
                 sbu?.addEventListener('change', e => {
                     if (e.target.value) loadProvinsi(e.target.value);

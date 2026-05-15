@@ -1,9 +1,24 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Tambah Produk') }}
+            {{ __('Produk - FORM') }}
         </h2>
     </x-slot>
+    <style>
+    .select2-container--default .select2-selection--single {
+        border-radius: 0.5rem;
+        border-color: #d1d5db;
+        height: 42px;
+        padding: 4px;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        top: 8px;
+    }
+    .select2-dropdown {
+        border-radius: 0.5rem;
+        border-color: #d1d5db;
+    }
+</style>
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">

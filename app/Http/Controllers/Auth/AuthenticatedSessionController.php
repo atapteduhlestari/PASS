@@ -35,7 +35,8 @@ class AuthenticatedSessionController extends Controller
         return match ($user->role) {
             User::ROLE_ADMIN => redirect('/admin/dashboard'),
             User::ROLE_SBU => redirect('/sbu/dashboard'),
-            User::ROLE_PARTNER => redirect('/partner/dashboard'),
+            User::ROLE_PARTNER => redirect('/partnership/dashboard'),
+            User::ROLE_ADMIN_PROYEK => redirect('/dashboard'),
             default => redirect('/')
         };
     }

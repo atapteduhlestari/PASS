@@ -13,119 +13,244 @@ class WilayahIndoController extends Controller
     /* =====================================================
      * INDEX — dengan Search, Filter, Pagination
      * ===================================================== */
-    public function index(Request $request)
-    {
-        $viewMode = $request->get('view', 'tree');
-
-        $search     = $request->get('search');
-        $filterTipe = $request->get('tipe');
-        $filterProv = $request->get('provinsi_id');
-
-        // Sort params
-        $sortBy  = in_array($request->get('sort'), ['nama', 'id']) ? $request->get('sort') : 'nama';
-        $sortDir = $request->get('dir') === 'desc' ? 'desc' : 'asc';
-
-        /* =====================================================
-         * TABLE MODE
-         * ===================================================== */
-        if ($viewMode === 'table') {
-            $query = WilayahIndo::with('parent')
-                ->when($search, fn($q) => $q->where(function ($q2) use ($search) {
-                    $q2->where('nama', 'like', "%{$search}%")
-                        ->orWhere('id', 'like', "%{$search}%");
-                }))
-                ->when($filterTipe, fn($q) => $q->where('tipe', $filterTipe))
-                ->when($filterProv, function ($q) use ($filterProv) {
-                    $q->where(function ($q2) use ($filterProv) {
-                        $q2->where('id', $filterProv)
-                            ->orWhere('parent_id', $filterProv)
-                            ->orWhereIn('parent_id', function ($sub) use ($filterProv) {
-                                $sub->select('id')
-                                    ->from('wilayah_indo')
-                                    ->where('parent_id', $filterProv);
-                            });
-                    });
-                })
-                ->orderBy($sortBy, $sortDir)
-                ->orderBy('nama'); // secondary sort
-
-            $wilayahPaginated = $query->paginate(20)->withQueryString();
-
-            $provinsiList = WilayahIndo::where('tipe', 'provinsi')
-                ->orderBy('nama')->get(['id', 'nama']);
-
-            return view('data-master.data-wilayah-indo.index', [
-                'viewMode'         => 'table',
-                'wilayahPaginated' => $wilayahPaginated,
-                'provinsiList'     => $provinsiList,
-                'search'           => $search,
-                'filterTipe'       => $filterTipe,
-                'filterProv'       => $filterProv,
-                'sortBy'           => $sortBy,
-                'sortDir'          => $sortDir,
-                'stats'            => $this->getStats(),
-            ]);
+ public function index(Request $request)
+{
+    $user = auth()->user();
+    $isPartner = $user->hasRole('partner');
+    $isSbu = $user->hasRole('sbu_koordinator');
+    $isAdmin = $user->hasRole('admin_pusat') || $user->isAdmin();
+    
+    // Ambil data partner
+    $partnerProvinsiId = null;
+    $partnerKabupatenId = null;
+    if ($isPartner) {
+        $partnerProvinsiId = $user->partner->provinsi_id ?? null;
+        $partnerKabupatenId = $user->partner->kabupaten_id ?? null;
+    }
+    
+    // 🔥 Ambil data SBU dari tabel sbu_koordinator_wilayah
+    $sbuProvinsiIds = [];
+    $sbuKabupatenIds = [];
+    $sbuProvinsiCount = 0;
+    
+    if ($isSbu) {
+        // Ambil semua wilayah (provinsi & kabupaten) yang menjadi tanggung jawab SBU
+        $wilayahSbu = DB::table('sbu_koordinator_wilayah')
+            ->where('sbu_koordinator_id', $user->sbuKoordinator->id)
+            ->get();
+        
+     foreach ($wilayahSbu as $wilayah) {
+        if ($wilayah->provinsi_id) {
+            $sbuProvinsiIds[] = $wilayah->provinsi_id;
         }
+    }
+        
+      // Hapus duplikat jika ada
+    $sbuProvinsiIds = array_unique($sbuProvinsiIds);
+    $sbuProvinsiCount = count($sbuProvinsiIds);
+    
+    // Ambil semua kabupaten yang parent_id-nya ada di $sbuProvinsiIds
+    $sbuKabupatenIds = WilayahIndo::whereIn('parent_id', $sbuProvinsiIds)
+        ->where('tipe', 'kabkota')
+        ->pluck('id')
+        ->toArray();
+        
+        // DEBUG: cek data
+        // dd($sbuProvinsiIds, $sbuKabupatenIds);
+    }
+    
+    $viewMode = $request->get('view', 'tree');
+    $search     = $request->get('search');
+    $filterTipe = $request->get('tipe');
+    $filterProv = $request->get('provinsi_id');
 
-        /* =====================================================
-         * TREE MODE
-         * ===================================================== */
-        $provinsiQuery = WilayahIndo::where('tipe', 'provinsi');
+    // Sort params
+    $sortBy  = in_array($request->get('sort'), ['nama', 'id']) ? $request->get('sort') : 'nama';
+    $sortDir = $request->get('dir') === 'desc' ? 'desc' : 'asc';
 
-        if ($search) {
-            $provinsiQuery->where(function ($q) use ($search) {
-                $q->where('nama', 'like', "%{$search}%")
-                    ->orWhere('id', 'like', "%{$search}%")
-                    ->orWhereHas('children', function ($q2) use ($search) {
-                        $q2->where('nama', 'like', "%{$search}%")
-                            ->orWhere('id', 'like', "%{$search}%")
-                            ->orWhereHas('children', fn($q3) => $q3->where('nama', 'like', "%{$search}%")
-                                ->orWhere('id', 'like', "%{$search}%"));
-                    });
-            });
-        }
-
-        $provinsi = $provinsiQuery
-            ->with([
-                'children' => function ($q) use ($search, $sortBy, $sortDir) {
-                    $q->where('tipe', 'kabkota')
-                        ->when($search, fn($q2) => $q2->where(function ($q3) use ($search) {
-                            $q3->where('nama', 'like', "%{$search}%")
-                                ->orWhere('id', 'like', "%{$search}%")
-                                ->orWhereHas('children', fn($q4) => $q4->where('nama', 'like', "%{$search}%")
-                                    ->orWhere('id', 'like', "%{$search}%"));
-                        }))
-                        ->with(['children' => function ($q2) use ($search, $sortBy, $sortDir) {
-                            $q2->where('tipe', 'kecamatan')
-                                ->when($search, fn($q3) => $q3->where(function ($q4) use ($search) {
-                                    $q4->where('nama', 'like', "%{$search}%")
-                                        ->orWhere('id', 'like', "%{$search}%");
-                                }))
-                                ->orderBy($sortBy, $sortDir);
-                        }])
-                        ->orderBy($sortBy, $sortDir);
-                }
-            ])
+    /* =====================================================
+     * TABLE MODE
+     * ===================================================== */
+    if ($viewMode === 'table') {
+        $query = WilayahIndo::with('parent')
+            ->when($search, fn($q) => $q->where(function ($q2) use ($search) {
+                $q2->where('nama', 'ilike', "%{$search}%")
+                  ->orWhere('id', 'ilike', "%{$search}%");
+            }))
+            ->when($filterTipe, fn($q) => $q->where('tipe', $filterTipe))
+            ->when($filterProv, function ($q) use ($filterProv) {
+                $q->where(function ($q2) use ($filterProv) {
+                    $q2->where('id', $filterProv)
+                        ->orWhere('parent_id', $filterProv)
+                        ->orWhereIn('parent_id', function ($sub) use ($filterProv) {
+                            $sub->select('id')
+                                ->from('wilayah_indo')
+                                ->where('parent_id', $filterProv);
+                        });
+                });
+            })
+            // 🔥 FILTER UNTUK SBU (hanya provinsi & kabupaten dalam naungan)
+            ->when($isSbu, function ($q) use ($sbuProvinsiIds, $sbuKabupatenIds) {
+                $q->where(function ($q2) use ($sbuProvinsiIds, $sbuKabupatenIds) {
+                    if (!empty($sbuProvinsiIds)) {
+                        $q2->orWhereIn('id', $sbuProvinsiIds)
+                           ->orWhereIn('parent_id', $sbuProvinsiIds);
+                    }
+                    if (!empty($sbuKabupatenIds)) {
+                        $q2->orWhereIn('id', $sbuKabupatenIds);
+                    }
+                });
+            })
             ->orderBy($sortBy, $sortDir)
-            ->paginate(10)
-            ->withQueryString();
+            ->orderBy('nama');
+
+        $wilayahPaginated = $query->paginate(20)->withQueryString();
 
         $provinsiList = WilayahIndo::where('tipe', 'provinsi')
+            ->when($isSbu && !empty($sbuProvinsiIds), function ($q) use ($sbuProvinsiIds) {
+                $q->whereIn('id', $sbuProvinsiIds);
+            })
             ->orderBy('nama')->get(['id', 'nama']);
 
+        // Hitung stats untuk SBU
+        $stats = $this->getStats();
+        if ($isSbu) {
+            $stats['provinsi'] = count($sbuProvinsiIds);
+            $stats['kabkota'] = count($sbuKabupatenIds);
+            // Hitung kecamatan dari kabupaten yang dinaungi
+            $stats['kecamatan'] = WilayahIndo::whereIn('parent_id', $sbuKabupatenIds)
+                ->where('tipe', 'kecamatan')
+                ->count();
+        }
+
         return view('data-master.data-wilayah-indo.index', [
-            'viewMode'     => 'tree',
-            'provinsi'     => $provinsi,
-            'provinsiList' => $provinsiList,
-            'search'       => $search,
-            'filterTipe'   => $filterTipe,
-            'filterProv'   => $filterProv,
-            'sortBy'       => $sortBy,
-            'sortDir'      => $sortDir,
-            'stats'        => $this->getStats(),
+            'viewMode'         => 'table',
+            'wilayahPaginated' => $wilayahPaginated,
+            'provinsiList'     => $provinsiList,
+            'search'           => $search,
+            'filterTipe'       => $filterTipe,
+            'filterProv'       => $filterProv,
+            'sortBy'           => $sortBy,
+            'sortDir'          => $sortDir,
+            'stats'            => $stats,
+            'isPartner'        => $isPartner,
+            'isSbu'            => $isSbu,
+            'isAdmin'          => $isAdmin,
+            'sbuProvinsiCount' => $sbuProvinsiCount,
+            'sbuProvinsiIds'   => $sbuProvinsiIds,
+            'sbuKabupatenIds'  => $sbuKabupatenIds,
         ]);
     }
 
+    /* =====================================================
+     * TREE MODE
+     * ===================================================== */
+    $provinsiQuery = WilayahIndo::where('tipe', 'provinsi');
+
+    // FILTER UNTUK PARTNER
+    if ($isPartner && $partnerProvinsiId) {
+        $provinsiQuery->where('id', $partnerProvinsiId);
+    }
+    
+    // 🔥 FILTER UNTUK SBU (hanya provinsi dalam naungan)
+    if ($isSbu && !empty($sbuProvinsiIds)) {
+        $provinsiQuery->whereIn('id', $sbuProvinsiIds);
+    }
+
+    // FILTER PROVINSI (jika dipilih)
+    if ($filterProv) {
+        $provinsiQuery->where('id', $filterProv);
+    }
+
+    // SEARCH
+    if ($search) {
+        $provinsiQuery->where(function ($q) use ($search) {
+            $q->where('nama', 'ilike', "%{$search}%")
+              ->orWhere('id', 'ilike', "%{$search}%")
+              ->orWhereHas('children', function ($q2) use ($search) {
+                  $q2->where('tipe', 'kabkota')
+                     ->where(function ($q3) use ($search) {
+                         $q3->where('nama', 'ilike', "%{$search}%")
+                            ->orWhere('id', 'ilike', "%{$search}%");
+                     });
+              });
+        });
+    }
+
+    $provinsi = $provinsiQuery
+        ->with([
+            'children' => function ($q) use ($search, $sortBy, $sortDir, $isPartner, $partnerKabupatenId, $isSbu, $sbuKabupatenIds) {
+                $q->where('tipe', 'kabkota');
+                
+                // FILTER UNTUK PARTNER
+                if ($isPartner && $partnerKabupatenId) {
+                    $q->where('id', $partnerKabupatenId);
+                }
+                
+                // 🔥 FILTER UNTUK SBU (hanya kabupaten dalam naungan)
+                if ($isSbu && !empty($sbuKabupatenIds)) {
+                    $q->whereIn('id', $sbuKabupatenIds);
+                }
+                
+                // Filter search
+                if ($search) {
+                    $q->where(function ($q3) use ($search) {
+                        $q3->where('nama', 'ilike', "%{$search}%")
+                           ->orWhere('id', 'ilike', "%{$search}%");
+                    });
+                }
+                
+                $q->with(['children' => function ($q2) use ($sortBy, $sortDir, $isSbu, $sbuKabupatenIds) {
+                    $q2->where('tipe', 'kecamatan');
+                    
+                    // 🔥 FILTER UNTUK SBU (kecamatan dalam kabupaten naungan)
+                    if ($isSbu && !empty($sbuKabupatenIds)) {
+                        $q2->whereIn('parent_id', $sbuKabupatenIds);
+                    }
+                    
+                    $q2->orderBy($sortBy, $sortDir);
+                }])
+                ->orderBy($sortBy, $sortDir);
+            }
+        ])
+        ->orderBy($sortBy, $sortDir)
+        ->paginate(10)
+        ->withQueryString();
+
+    $provinsiList = WilayahIndo::where('tipe', 'provinsi')
+        ->when($isSbu && !empty($sbuProvinsiIds), function ($q) use ($sbuProvinsiIds) {
+            $q->whereIn('id', $sbuProvinsiIds);
+        })
+        ->orderBy('nama')->get(['id', 'nama']);
+
+    // Hitung stats untuk SBU
+    $stats = $this->getStats();
+    if ($isSbu) {
+        $stats['provinsi'] = count($sbuProvinsiIds);
+        $stats['kabkota'] = count($sbuKabupatenIds);
+        $stats['kecamatan'] = WilayahIndo::whereIn('parent_id', $sbuKabupatenIds)
+            ->where('tipe', 'kecamatan')
+            ->count();
+    }
+
+    return view('data-master.data-wilayah-indo.index', [
+        'viewMode'         => 'tree',
+        'provinsi'         => $provinsi,
+        'provinsiList'     => $provinsiList,
+        'search'           => $search,
+        'filterTipe'       => $filterTipe,
+        'filterProv'       => $filterProv,
+        'sortBy'           => $sortBy,
+        'sortDir'          => $sortDir,
+        'stats'            => $stats,
+        'isPartner'        => $isPartner,
+        'isSbu'            => $isSbu,
+        'isAdmin'          => $isAdmin,
+        'sbuProvinsiCount' => $sbuProvinsiCount,
+        'sbuProvinsiIds'   => $sbuProvinsiIds,
+        'sbuKabupatenIds'  => $sbuKabupatenIds,
+    ]);
+}
     /* =====================================================
      * Helper — Stats Card
      * ===================================================== */
@@ -179,7 +304,7 @@ class WilayahIndoController extends Controller
             'nama'      => 'required',
             'tipe'      => 'required|in:provinsi,kabkota,kecamatan',
             'parent_id' => 'nullable',
-            'jenis'     => 'nullable|in:kabupaten,kota'
+            'jenis'     => 'nullable|in:Kabupaten,Kota'
         ]);
 
         if ($request->tipe === 'kabkota' && !$request->parent_id) {
@@ -211,7 +336,7 @@ class WilayahIndoController extends Controller
         $request->validate([
             'nama'      => 'required',
             'parent_id' => 'nullable',
-            'jenis'     => 'nullable|in:kabupaten,kota'
+            'jenis'     => 'nullable|in:Kabupaten,Kota'
         ]);
 
         $wilayah = WilayahIndo::findOrFail($id);
@@ -265,5 +390,108 @@ class WilayahIndoController extends Controller
         return redirect()
             ->route('admin.wilayah.index')
             ->with('success', 'Import wilayah berhasil.');
+    }
+     public function getProvinsiBySbu($sbuId)
+    {
+        try {
+            // Ambil provinsi berdasarkan sbu_id dari tabel sbu_koordinator_wilayah
+            $provinsi = DB::table('wilayah_indo')
+                ->join('sbu_koordinator_wilayah', 'wilayah_indo.id', '=', 'sbu_koordinator_wilayah.provinsi_id')
+                ->where('sbu_koordinator_wilayah.sbu_koordinator_id', $sbuId)
+                ->where('wilayah_indo.tipe', 'provinsi')
+                ->select('wilayah_indo.id', 'wilayah_indo.id', 'wilayah_indo.nama')
+                ->orderBy('wilayah_indo.id')
+                ->get();
+            
+            return response()->json($provinsi);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+   public function getKabupatenByProvinsi($provinsiId)
+{
+    try {
+        // Ambil id provinsi (misal: 50)
+        $provinsi = DB::table('wilayah_indo')
+            ->where('id', $provinsiId)
+            ->where('tipe', 'provinsi')
+            ->first();
+        
+        if (!$provinsi) {
+            return response()->json([]);
+        }
+        
+        // Ambil kabupaten/kota yang id-nya LIKE '50.%'
+        $kabupaten = DB::table('wilayah_indo')
+            ->where('id', 'LIKE', $provinsi->id . '.%')
+            ->where('tipe', 'kabkota')
+            ->select('id', 'nama')
+            ->orderBy('id')
+            ->get();
+        
+        return response()->json($kabupaten);
+        
+    } catch (\Exception $e) {
+        return response()->json(['error' => $e->getMessage()], 500);
+    }
+}
+public function getKabupaten($provinsiId)
+    {
+        try {
+            // Cari provinsi berdasarkan ID
+            $provinsi = DB::table('wilayah_indo')
+                ->where('id', $provinsiId)
+                ->where('tipe', 'provinsi')
+                ->first();
+            
+            if (!$provinsi) {
+                return response()->json([]);
+            }
+            
+            // Ambil kabupaten/kota dengan id LIKE 'provinsi_id.%'
+            $kabupaten = DB::table('wilayah_indo')
+                ->where('id', 'LIKE', $provinsi->id . '.%')
+                ->where('tipe', 'kabkota')
+                ->select('id', 'nama')
+                ->orderBy('nama', 'asc')
+                ->get();
+            
+            return response()->json($kabupaten);
+            
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Get kecamatan berdasarkan kabupaten ID
+     */
+    public function getKecamatan($kabupatenId)
+    {
+        try {
+            // Cari kabupaten berdasarkan ID
+            $kabupaten = DB::table('wilayah_indo')
+                ->where('id', $kabupatenId)
+                ->where('tipe', 'kabkota')
+                ->first();
+            
+            if (!$kabupaten) {
+                return response()->json([]);
+            }
+            
+            // Ambil kecamatan dengan id LIKE 'kabupaten_id.%'
+            $kecamatan = DB::table('wilayah_indo')
+                ->where('id', 'LIKE', $kabupaten->id . '.%')
+                ->where('tipe', 'kecamatan')
+                ->select('id', 'nama')
+                ->orderBy('nama', 'asc')
+                ->get();
+            
+            return response()->json($kecamatan);
+            
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
     }
 }

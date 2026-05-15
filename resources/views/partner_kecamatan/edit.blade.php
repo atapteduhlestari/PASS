@@ -19,53 +19,92 @@
                         </ul>
                     </div>
                 @endif
-
-                <form method="POST"
-                      action="{{ route('admin.partner-kecamatan.update', $partnerKecamatan->id) }}"
-                      enctype="multipart/form-data">
-                    @csrf
-                    @method('PUT')
+<form method="POST"
+      action="@if(auth()->user()->hasRole('admin_pusat')) 
+                {{ route('admin.partner-kecamatan.update', $partnerKecamatan) }}
+             @else
+                {{ route('partner-kecamatan.update', $partnerKecamatan->id) }}
+             @endif"
+      enctype="multipart/form-data">
+    @csrf
+    @method('PUT')
+                 
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-0">
                         
                         {{-- LEFT COLUMN --}}
                         <div class="p-6 space-y-4 border-r border-gray-200">
 
-                            {{-- PROVINSI --}}
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">Provinsi*</label>
-                                <select id="provinsi" 
-                                        name="provinsi_id" 
-                                        class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700"
-                                        required>
-                                    <option value="">-- Pilih Provinsi --</option>
-                                    @foreach($provinsis as $provinsi)
-                                        <option value="{{ $provinsi->id }}" 
-                                            {{ old('provinsi_id', $partnerKecamatan->provinsi_id) == $provinsi->id ? 'selected' : '' }}>
-                                            {{ $provinsi->nama }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
+                           {{-- PROVINSI --}}
+<div>
+    <label class="block text-sm font-semibold text-gray-700 mb-1">Provinsi*</label>
+    
+    @if($isPartner)
+        {{-- PARTNER: Provinsi terkunci --}}
+        <input type="hidden" name="provinsi_id" value="{{ $partnerKecamatan->provinsi_id }}">
+        <input type="text" 
+               value="{{ $partnerKecamatan->provinsi->nama ?? '-' }}" 
+               disabled
+               class="w-full px-3 py-2 rounded border border-gray-300 bg-gray-100 text-gray-500">
+    @elseif($isSbu)
+        {{-- SBU: Hanya provinsi dalam naungan SBU --}}
+        <select id="provinsi" 
+                name="provinsi_id" 
+                class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700"
+                required>
+            <option value="">-- Pilih Provinsi --</option>
+            @foreach($provinsis as $provinsi)
+                <option value="{{ $provinsi->id }}" 
+                    {{ old('provinsi_id', $partnerKecamatan->provinsi_id) == $provinsi->id ? 'selected' : '' }}>
+                    {{ $provinsi->nama }}
+                </option>
+            @endforeach
+        </select>
+    @else
+        {{-- ADMIN: Semua provinsi --}}
+        <select id="provinsi" 
+                name="provinsi_id" 
+                class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700"
+                required>
+            <option value="">-- Pilih Provinsi --</option>
+            @foreach($provinsis as $provinsi)
+                <option value="{{ $provinsi->id }}" 
+                    {{ old('provinsi_id', $partnerKecamatan->provinsi_id) == $provinsi->id ? 'selected' : '' }}>
+                    {{ $provinsi->nama }}
+                </option>
+            @endforeach
+        </select>
+    @endif
+</div>
 
-                            {{-- KABUPATEN --}}
-                            <div>
-                                <label class="block text-sm font-semibold text-gray-700 mb-1">Kabupaten*</label>
-                                <select id="kabupaten" 
-                                        name="kabupaten_id" 
-                                        class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700"
-                                        required>
-                                    <option value="">-- Pilih Kabupaten --</option>
-                                    @if($partnerKecamatan->provinsi_id)
-                                        @foreach($kabupatens ?? [] as $kab)
-                                            <option value="{{ $kab->id }}" 
-                                                {{ old('kabupaten_id', $partnerKecamatan->kabupaten_id) == $kab->id ? 'selected' : '' }}>
-                                                {{ $kab->nama }}
-                                            </option>
-                                        @endforeach
-                                    @endif
-                                </select>
-                            </div>
+{{-- KABUPATEN --}}
+<div>
+    <label class="block text-sm font-semibold text-gray-700 mb-1">Kabupaten*</label>
+    
+    @if($isPartner)
+        {{-- PARTNER: Kabupaten terkunci --}}
+        <input type="hidden" name="kabupaten_id" value="{{ $partnerKecamatan->kabupaten_id }}">
+        <input type="text" 
+               value="{{ $partnerKecamatan->kabupaten->nama ?? '-' }}" 
+               disabled
+               class="w-full px-3 py-2 rounded border border-gray-300 bg-gray-100 text-gray-500">
+    @else
+        <select id="kabupaten" 
+                name="kabupaten_id" 
+                class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700"
+                required>
+            <option value="">-- Pilih Kabupaten --</option>
+            @if($partnerKecamatan->provinsi_id)
+                @foreach($kabupatens ?? [] as $kab)
+                    <option value="{{ $kab->id }}" 
+                        {{ old('kabupaten_id', $partnerKecamatan->kabupaten_id) == $kab->id ? 'selected' : '' }}>
+                        {{ $kab->nama }}
+                    </option>
+                @endforeach
+            @endif
+        </select>
+    @endif
+</div>
 
                             {{-- KECAMATAN --}}
                             <div>
@@ -226,14 +265,14 @@
         Upload Foto KTP
     </label>
 
-    @if($partnerKecamatan->upload_foto_ktp)
+    <!-- @if($partnerKecamatan->upload_foto_ktp)
     <div class="mb-2">
         <img src="{{ Storage::url($partnerKecamatan->upload_foto_ktp) }}" 
              alt="Foto KTP" 
              class="max-h-32 rounded border">
         <p class="text-xs text-gray-500 mt-1">Foto KTP saat ini</p>
     </div>
-    @endif
+    @endif -->
 
     <div class="border-2 border-dashed rounded-lg p-8 text-center bg-white
         {{ $errors->has('upload_foto_ktp') ? 'border-red-500' : 'border-gray-300' }}"
@@ -274,14 +313,14 @@
         Upload Foto NPWP
     </label>
 
-    @if($partnerKecamatan->upload_foto_npwp)
+    <!-- @if($partnerKecamatan->upload_foto_npwp)
     <div class="mb-2">
         <img src="{{ Storage::url($partnerKecamatan->upload_foto_npwp) }}" 
              alt="Foto NPWP" 
              class="max-h-32 rounded border">
         <p class="text-xs text-gray-500 mt-1">Foto NPWP saat ini</p>
     </div>
-    @endif
+    @endif -->
 
     <div class="border-2 border-dashed rounded-lg p-8 text-center bg-white
         {{ $errors->has('upload_foto_npwp') ? 'border-red-500' : 'border-gray-300' }}"
@@ -322,14 +361,14 @@
         Upload Foto Pribadi
     </label>
 
-    @if($partnerKecamatan->upload_foto_pribadi)
+    <!-- @if($partnerKecamatan->upload_foto_pribadi)
     <div class="mb-2">
         <img src="{{ Storage::url($partnerKecamatan->upload_foto_pribadi) }}" 
              alt="Foto Pribadi" 
              class="max-h-32 rounded border">
         <p class="text-xs text-gray-500 mt-1">Foto Pribadi saat ini</p>
     </div>
-    @endif
+    @endif -->
 
     <div class="border-2 border-dashed rounded-lg p-8 text-center bg-white
         {{ $errors->has('upload_foto_pribadi') ? 'border-red-500' : 'border-gray-300' }}"
@@ -370,14 +409,14 @@
         Upload Foto Kantor
     </label>
 
-    @if($partnerKecamatan->upload_foto_kantor)
+    <!-- @if($partnerKecamatan->upload_foto_kantor)
     <div class="mb-2">
         <img src="{{ Storage::url($partnerKecamatan->upload_foto_kantor) }}" 
              alt="Foto Kantor" 
              class="max-h-32 rounded border">
         <p class="text-xs text-gray-500 mt-1">Foto Kantor saat ini</p>
     </div>
-    @endif
+    @endif -->
 
     <div class="border-2 border-dashed rounded-lg p-8 text-center bg-white
         {{ $errors->has('upload_foto_kantor') ? 'border-red-500' : 'border-gray-300' }}"
@@ -412,7 +451,7 @@
     @enderror
 </div>
 
-                            {{-- STATUS PARTNER --}}
+                            <!-- {{-- STATUS PARTNER --}}
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-1">Status Partner*</label>
                                 <select name="status_partner"
@@ -426,7 +465,7 @@
                                         Aktif
                                     </option>
                                 </select>
-                            </div>
+                            </div> -->
 
                         </div>
 
@@ -434,7 +473,7 @@
 
                     {{-- BUTTONS --}}
                     <div class="px-6 py-4 bg-gray-100 border-t border-gray-200 flex justify-end gap-3 relative z-10">
-                        <a href="{{ route('admin.partner-kecamatan.index') }}"
+                        <a href="{{ route('partner-kecamatan.index') }}"
                            class="px-6 py-2 bg-gray-400 hover:bg-gray-500 text-white rounded font-medium">
                             Kembali
                         </a>
@@ -488,7 +527,7 @@
                     kabupaten.innerHTML = '<option value="">Loading...</option>';
                     kecamatan.innerHTML = '<option value="">-- Pilih Kecamatan --</option>';
 
-                    fetch('/admin/ajax/wilayah/kabupaten/' + provId)
+                    fetch('/ajax/wilayah/kabupaten/' + provId)
                         .then(res => res.json())
                         .then(data => {
                             kabupaten.innerHTML = '<option value="">-- Pilih Kabupaten --</option>';
@@ -512,7 +551,7 @@
                 function loadKecamatan(kabId, selectedKec = null) {
                     kecamatan.innerHTML = '<option value="">Loading...</option>';
 
-                    fetch('/admin/ajax/wilayah/kecamatan/' + kabId)
+                    fetch('/ajax/wilayah/kecamatan/' + kabId)
                         .then(res => res.json())
                         .then(data => {
                             kecamatan.innerHTML = '<option value="">-- Pilih Kecamatan --</option>';
@@ -636,29 +675,72 @@
                     geocodeLocation(query);
                 });
 
-                // Image Preview functions
-                function setupImagePreview(inputId, placeholderId, imageId, filenameId) {
-                    document.getElementById(inputId).addEventListener('change', function(e) {
-                        const file = e.target.files[0];
-                        if (file) {
-                            const reader = new FileReader();
-                            reader.onload = function(event) {
-                                document.getElementById(placeholderId).classList.add('hidden');
-                                document.getElementById(imageId).classList.remove('hidden');
-                                document.getElementById(imageId).src = event.target.result;
-                                document.getElementById(filenameId).classList.remove('hidden');
-                                document.getElementById(filenameId).textContent = file.name;
-                            };
-                            reader.readAsDataURL(file);
-                        }
-                    });
-                }
+               // Image Preview functions
+// Preview Foto KTP
+document.getElementById('upload_foto_ktp')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = document.getElementById('preview_ktp_image');
+            img.src = event.target.result;
+            img.classList.remove('hidden');
+            document.getElementById('preview_ktp_placeholder')?.classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+});
 
-                // Setup preview for all file inputs
-                setupImagePreview('upload_foto_ktp', 'preview_ktp_placeholder', 'preview_ktp_image', 'preview_ktp_filename');
-                setupImagePreview('upload_foto_npwp', 'preview_npwp_placeholder', 'preview_npwp_image', 'preview_npwp_filename');
-                setupImagePreview('upload_foto_pribadi', 'preview_pribadi_placeholder', 'preview_pribadi_image', 'preview_pribadi_filename');
-                setupImagePreview('upload_foto_kantor', 'preview_kantor_placeholder', 'preview_kantor_image', 'preview_kantor_filename');
+// Preview Foto NPWP
+document.getElementById('upload_foto_npwp')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = document.getElementById('preview_npwp_image');
+            img.src = event.target.result;
+            img.classList.remove('hidden');
+            document.getElementById('preview_npwp_placeholder')?.classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Preview Foto Pribadi
+document.getElementById('upload_foto_pribadi')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = document.getElementById('preview_pribadi_image');
+            img.src = event.target.result;
+            img.classList.remove('hidden');
+            document.getElementById('preview_pribadi_placeholder')?.classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Preview Foto Kantor
+document.getElementById('upload_foto_kantor')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = document.getElementById('preview_kantor_image');
+            img.src = event.target.result;
+            img.classList.remove('hidden');
+            document.getElementById('preview_kantor_placeholder')?.classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Setup preview for all file inputs
+setupImagePreview('upload_foto_ktp', 'preview_ktp_placeholder', 'preview_ktp_image', 'preview_ktp_filename');
+setupImagePreview('upload_foto_npwp', 'preview_npwp_placeholder', 'preview_npwp_image', 'preview_npwp_filename');
+setupImagePreview('upload_foto_pribadi', 'preview_pribadi_placeholder', 'preview_pribadi_image', 'preview_pribadi_filename');
+setupImagePreview('upload_foto_kantor', 'preview_kantor_placeholder', 'preview_kantor_image', 'preview_kantor_filename');
 
                 // Form submit loading state
                 document.querySelector('form').addEventListener('submit', function () {
@@ -669,6 +751,101 @@
                 });
 
             });
+            // Preview Foto KTP
+const ktpInput = document.getElementById('upload_foto_ktp');
+const ktpImg = document.getElementById('preview_ktp_image');
+const ktpPlaceholder = document.getElementById('preview_ktp_placeholder');
+
+if (ktpInput) {
+    ktpInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                if (ktpImg) {
+                    ktpImg.src = event.target.result;
+                    ktpImg.classList.remove('hidden');
+                }
+                if (ktpPlaceholder) {
+                    ktpPlaceholder.classList.add('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+}
+
+// Preview Foto NPWP
+const npwpInput = document.getElementById('upload_foto_npwp');
+const npwpImg = document.getElementById('preview_npwp_image');
+const npwpPlaceholder = document.getElementById('preview_npwp_placeholder');
+
+if (npwpInput) {
+    npwpInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                if (npwpImg) {
+                    npwpImg.src = event.target.result;
+                    npwpImg.classList.remove('hidden');
+                }
+                if (npwpPlaceholder) {
+                    npwpPlaceholder.classList.add('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+}
+
+// Preview Foto Pribadi
+const pribadiInput = document.getElementById('upload_foto_pribadi');
+const pribadiImg = document.getElementById('preview_pribadi_image');
+const pribadiPlaceholder = document.getElementById('preview_pribadi_placeholder');
+
+if (pribadiInput) {
+    pribadiInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                if (pribadiImg) {
+                    pribadiImg.src = event.target.result;
+                    pribadiImg.classList.remove('hidden');
+                }
+                if (pribadiPlaceholder) {
+                    pribadiPlaceholder.classList.add('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+}
+
+// Preview Foto Kantor
+const kantorInput = document.getElementById('upload_foto_kantor');
+const kantorImg = document.getElementById('preview_kantor_image');
+const kantorPlaceholder = document.getElementById('preview_kantor_placeholder');
+
+if (kantorInput) {
+    kantorInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                if (kantorImg) {
+                    kantorImg.src = event.target.result;
+                    kantorImg.classList.remove('hidden');
+                }
+                if (kantorPlaceholder) {
+                    kantorPlaceholder.classList.add('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+}
             </script>
 
         </div>

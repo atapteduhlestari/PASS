@@ -26,3 +26,4 @@ Route::get('/product_unit/{productId}', [SupplierController::class, 'getProductU
 Route::get('/biaya-operasional', [BiayaOperasionalController::class, 'index']);
 Route::get('/biaya-operasional/forecast/{forecastId}', [BiayaOperasionalController::class, 'getByForecast']);
 Route::get('/forecast-penjualan/get-product-units/{menuId}', [ForecastPenjualanController::class, 'getProductUnits']);
+

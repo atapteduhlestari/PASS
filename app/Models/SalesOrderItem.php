@@ -4,10 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Traits\LogsActivity; 
+
 
 class SalesOrderItem extends Model
 {
     use HasFactory;
+      use LogsActivity;  // Gunakan trait
+
 
     protected $fillable = [
         'sales_order_id',
@@ -22,6 +26,7 @@ class SalesOrderItem extends Model
         'diskon_nominal',
         'harga_setelah_diskon',
         'jumlah',
+        'hpp_produk'
     ];
 
     protected $casts = [

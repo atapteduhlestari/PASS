@@ -22,6 +22,7 @@ class RoleMiddleware
             'admin_pusat' => 'isAdmin',
             'sbu_koordinator' => 'isSbu',
             'partner' => 'isPartner',
+            'admin_proyek'=>'isAdminProyek'
         ];
 
         // Flatten roles

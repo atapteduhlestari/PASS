@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Models;
+use App\Traits\LogsActivity; 
 
 use Illuminate\Database\Eloquent\Model;
 
 class HppProduk extends Model
 {
+     use LogsActivity;  // Gunakan trait
+
     protected $table = 'trn_hpp_produk';
     protected $primaryKey = 'id';
 

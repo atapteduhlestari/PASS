@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+use App\Traits\LogsActivity;  
 
 class Customer extends Model
 {
     use HasFactory;
+       use LogsActivity;  // Gunakan trait
 
     protected $table = 'customers';
 
@@ -20,9 +23,12 @@ class Customer extends Model
         'email',
         'phone',
         'address',
+        'npwp',
         'latitude',
         'longitude',
         'maps_address',
+        'npwp',
+        'slug'
     ];
 
     /**
@@ -48,4 +54,29 @@ class Customer extends Model
     {
         return $this->belongsTo(CustomerType::class, 'customer_type_id');
     }
+    public function getRouteKeyName()
+    {
+        return 'slug';
+    }
+    
+    // Auto generate slug saat create
+    protected static function boot()
+    {
+        parent::boot();
+        
+        static::creating(function ($model) {
+            $model->slug = static::generateUniqueSlug();
+        });
+    }
+    
+    // Generate unique slug 16 karakter
+    public static function generateUniqueSlug($length = 16)
+    {
+        do {
+            $slug = Str::random($length);
+        } while (static::where('slug', $slug)->exists());
+        
+        return $slug;
+    }
+
 }

@@ -4,10 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\LogsActivity; 
 
 class Product extends Model
 {
     use HasFactory;
+             use LogsActivity;  // Gunakan trait
+
 
     protected $table = 'products';
 
@@ -15,6 +18,7 @@ class Product extends Model
         'kode_produk',
         'kategori_id',
         'tipe_produk',
+        'parameter_produk_id',
         'nama_produk',
         'input_satuan',
         'unit_id',
@@ -23,6 +27,7 @@ class Product extends Model
         'photo_produk',
         'spesifikasi_produk',
         'deskripsi_produk',
+        'slug'
     ];
 
     protected $casts = [
@@ -46,6 +51,10 @@ class Product extends Model
         return $this->belongsTo(Unit::class, 'unit_id', 'unit_id');
     }
 
+    public function parameterProduk()
+    {
+        return $this->belongsTo(ParameterProduk::class, 'tipe_produk', 'jenis_produk');
+    }
 
     /**
      * Relasi MANY-TO-MANY ke produk lain (aksesoris & services)
@@ -110,5 +119,9 @@ class Product extends Model
     public function salesOrderItems()
     {
         return $this->hasMany(SalesOrderItem::class);
+    }
+     public function getRouteKeyName()
+    {
+        return 'slug';
     }
 }

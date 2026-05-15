@@ -21,7 +21,7 @@
                 @endif
 
                 {{-- FORM EDIT --}}
-                <form action="{{ route('admin.products.update', $product->id) }}"
+                <form action="{{ route('admin.products.update', $product->slug) }}"
                       method="POST"
                       enctype="multipart/form-data">
 

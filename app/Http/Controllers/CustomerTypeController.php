@@ -91,4 +91,26 @@ class CustomerTypeController extends Controller
             ->route('customer-types.index')
             ->with('success', 'Customer type deleted successfully.');
     }
+    public function getByCategory(Request $request)
+    {
+        try {
+            $category = $request->query('category');
+            
+            if (!$category) {
+                return response()->json([]);
+            }
+            
+            $types = CustomerType::where('category', $category)
+                ->select('id', 'name')
+                ->orderBy('name')
+                ->get();
+            
+            return response()->json($types);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }

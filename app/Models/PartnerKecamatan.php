@@ -4,10 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;  
+use App\Traits\LogsActivity; 
+
 
 class PartnerKecamatan extends Model
 {
     use HasFactory;
+         use LogsActivity;  // Gunakan trait
 
     protected $table = 'partner_kecamatan';
 
@@ -48,6 +52,7 @@ class PartnerKecamatan extends Model
         'upload_foto_kantor',
 
         'is_active',
+        'slug'
     ];
 
     /* ======================
@@ -125,4 +130,29 @@ class PartnerKecamatan extends Model
             'keanggotaan_id'
         );
     }
+    public function getRouteKeyName()
+    {
+        return 'slug';
+    }
+    
+    // Auto generate slug saat create
+    protected static function boot()
+    {
+        parent::boot();
+        
+        static::creating(function ($model) {
+            $model->slug = static::generateUniqueSlug();
+        });
+    }
+    
+    // Generate unique slug 16 karakter
+    public static function generateUniqueSlug($length = 16)
+    {
+        do {
+            $slug = Str::random($length);
+        } while (static::where('slug', $slug)->exists());
+        
+        return $slug;
+    }
+
 }

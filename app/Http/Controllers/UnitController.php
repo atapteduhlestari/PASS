@@ -25,7 +25,7 @@ class UnitController extends Controller
         ]);
 
         Unit::create($request->all());
-        return redirect()->route('unit.index');
+        return redirect()->route('admin.unit.index');
     }
 
     public function edit(Unit $unit)

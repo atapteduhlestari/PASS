@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\LogsActivity; 
 
 class HppProdukDet extends Model
 {
+     use LogsActivity;  // Gunakan trait
+
     protected $table = 'trn_hpp_produk_det';
     protected $primaryKey = 'id';
 

@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\LogsActivity;  
+
 
 class Category extends Model
 {
+        use LogsActivity;  // Gunakan trait
     protected $fillable = ['category_name'];
 
     public function productCategories()

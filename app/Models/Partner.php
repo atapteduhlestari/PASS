@@ -4,10 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Str;  
+use App\Traits\LogsActivity; 
+
 
 class Partner extends Authenticatable
 {
     use HasFactory;
+         use LogsActivity;  // Gunakan trait
 
     protected $table = 'partners';
 
@@ -50,6 +54,8 @@ class Partner extends Authenticatable
 
         'password',
         'is_active',
+        'partner_temporary',
+        'slug'
     ];
 
     /* ======================
@@ -80,11 +86,24 @@ class Partner extends Authenticatable
         return $this->belongsTo(Partner::class, 'parent_partner_id');
     }
 
+    public function provinsi()
+{
+    return $this->belongsTo(WilayahIndo::class, 'provinsi_id', 'id');
+}
+
+public function kabupaten()
+{
+    return $this->belongsTo(WilayahIndo::class, 'kabupaten_id', 'id');
+}
+
     public function partnerKecamatans()
     {
         return $this->hasMany(Partner::class, 'parent_partner_id');
     }
-
+    public function itemRequests()
+    {
+        return $this->hasMany(ItemRequest::class, 'kode_partner', 'kode_partner');
+    }
     public function customers()
     {
         return $this->hasMany(Customer::class);
@@ -100,15 +119,6 @@ class Partner extends Authenticatable
         return $this->belongsTo(SbuKoordinator::class, 'sbu_koordinator_id');
     }
 
-    public function provinsi()
-    {
-        return $this->belongsTo(WilayahIndo::class, 'provinsi_id', 'id');
-    }
-
-    public function kabupaten()
-    {
-        return $this->belongsTo(WilayahIndo::class, 'kabupaten_id', 'id');
-    }
 
     /* ======================
      * ACCESSOR & MUTATOR
@@ -152,6 +162,10 @@ class Partner extends Authenticatable
     {
         return $query->where('status_partner', 'calon');
     }
+    public function scopeTidakAktif($query)
+    {
+        return $query->where('status_partner', 'tidak aktif');
+    }
 
     public function keanggotaan()
     {
@@ -185,6 +199,31 @@ class Partner extends Authenticatable
         return $this->masa_berlaku_kontrak_dari->format('d M Y')
             . ' - ' .
             $this->masa_berlaku_kontrak_sampai->format('d M Y');
+    }
+     // Route binding pakai slug
+    public function getRouteKeyName()
+    {
+        return 'slug';
+    }
+    
+    // Auto generate slug saat create
+    protected static function boot()
+    {
+        parent::boot();
+        
+        static::creating(function ($model) {
+            $model->slug = static::generateUniqueSlug();
+        });
+    }
+    
+    // Generate unique slug 16 karakter
+    public static function generateUniqueSlug($length = 16)
+    {
+        do {
+            $slug = Str::random($length);
+        } while (static::where('slug', $slug)->exists());
+        
+        return $slug;
     }
 
     

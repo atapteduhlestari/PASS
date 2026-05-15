@@ -2,18 +2,13 @@
     <x-slot name="header">
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Tambah SBU Koordinator
+                SBU KOORDINATOR - FORM
             </h2>
         </div>
     </x-slot>
 
     <div class="py-8 px-4">
         <div class="bg-white shadow rounded-lg p-6">
-
-            <h1 class="text-xl font-bold mb-6">
-                SBU KOORDINATOR - FORM
-            </h1>
-
             {{-- GLOBAL ERROR --}}
             @if ($errors->any())
                 <div class="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm">

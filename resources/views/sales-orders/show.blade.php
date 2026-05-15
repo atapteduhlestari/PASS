@@ -1,221 +1,1175 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Detail Sales Order: ' . $salesOrder->nomor_so) }}
-            </h2>
-
-            <div class="flex items-center">
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button
-                            class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
-
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd"
-                                        d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                        clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
-
-                        <!-- Authentication -->
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-
-                            <x-dropdown-link :href="route('logout')"
-                                onclick="event.preventDefault();
-                                                this.closest('form').submit();">
-                                {{ __('Log Out') }}
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
+            <div class="flex items-center gap-3">
+                <a href="{{ Auth::user()->isAdmin() ? route('admin.sales-orders.index') :
+                    (Auth::user()->isSbu() ? route('sbu.sales-orders.index') : route('partnership.sales-orders.index')) }}"
+                   class="w-8 h-8 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 flex items-center justify-center shadow-sm transition-colors">
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </a>
+                <div>
+                    <h2 class="font-bold text-xl text-gray-800 leading-tight">Detail Sales Order</h2>
+                    <p class="text-xs font-mono text-gray-400 mt-0.5">{{ $salesOrder->nomor_so }}</p>
+                </div>
             </div>
+
+           
         </div>
     </x-slot>
 
-    <div class="py-12 px-4">
-        <div class="bg-white shadow rounded-lg p-6">
-            {{-- Action Buttons --}}
-            <div class="flex justify-end gap-2 mb-6">
-                <a href="{{ route(Auth::user()->role === 'ROLE_ADMIN' ? 'admin.sales-orders.index' : 
-                    (Auth::user()->role === 'ROLE_SBU' ? 'sbu.sales-orders.index' : 'partnership.sales-orders.index')) }}" 
-                   class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">
-                    Kembali
-                </a>
-                
-                @can('update', $salesOrder)
-                <a href="{{ route(Auth::user()->role === 'ROLE_ADMIN' ? 'admin.sales-orders.edit' : 'partnership.sales-orders.edit', $salesOrder->id) }}" 
-                   class="bg-yellow-500 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded">
-                    Edit
-                </a>
-                @endcan
-                
-                <a href="{{ route(Auth::user()->role === 'ROLE_ADMIN' ? 'admin.sales-orders.print' : 
-                    (Auth::user()->role === 'ROLE_SBU' ? 'sbu.sales-orders.print' : 'partnership.sales-orders.print'), $salesOrder->id) }}" 
-                   target="_blank" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">
-                    Print
-                </a>
-            </div>
+    <style>
+        .show-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+        .show-section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .show-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .show-title { font-size: 15px; font-weight: 700; color: #1e293b; }
+        .show-subtitle { font-size: 12px; color: #94a3b8; margin-top: 1px; }
 
-            {{-- Status Update Form (hanya untuk Admin & Partner) --}}
-            @can('updateStatus', $salesOrder)
-            <div class="mb-6 p-4 bg-gray-50 rounded-lg">
-                <form action="{{ route(Auth::user()->role === 'ROLE_ADMIN' ? 'admin.sales-orders.update-status' : 'partnership.sales-orders.update-status', $salesOrder->id) }}" 
-                      method="POST" class="flex items-center gap-4">
-                    @csrf
-                    @method('POST')
-                    <label class="font-medium">Update Status:</label>
-                    <select name="status" class="border-gray-300 rounded-md shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
-                        <option value="draft" {{ $salesOrder->status == 'draft' ? 'selected' : '' }}>Draft</option>
-                        <option value="proses" {{ $salesOrder->status == 'proses' ? 'selected' : '' }}>Proses</option>
-                        <option value="terkirim" {{ $salesOrder->status == 'terkirim' ? 'selected' : '' }}>Terkirim</option>
-                    </select>
-                    <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-                        Update
-                    </button>
-                </form>
-            </div>
-            @endcan
+        .info-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 3px;
+        }
+        .info-value {
+            font-size: 14px;
+            color: #1e293b;
+            font-weight: 500;
+        }
+        .info-value.muted { color: #94a3b8; font-style: italic; font-weight: 400; }
 
-            {{-- Informasi Header --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <div>
-                    <table class="w-full">
-                        <tr>
-                            <td class="py-2 font-medium w-40">Nomor SO</td>
-                            <td class="py-2">: {{ $salesOrder->nomor_so }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 font-medium">Tanggal SO</td>
-                            <td class="py-2">: {{ $salesOrder->tanggal_so->format('d/m/Y') }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 font-medium">Nomor Ref Pelanggan</td>
-                            <td class="py-2">: {{ $salesOrder->nomor_ref_pelanggan ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 font-medium">Nomor Kontrak</td>
-                            <td class="py-2">: {{ $salesOrder->nomor_kontrak ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 font-medium">Tanggal Kontrak</td>
-                            <td class="py-2">: {{ $salesOrder->tanggal_kontrak ? $salesOrder->tanggal_kontrak->format('d/m/Y') : '-' }}</td>
-                        </tr>
-                    </table>
-                </div>
-                <div>
-                    <table class="w-full">
-                        <tr>
-                            <td class="py-2 font-medium w-40">Pemesan</td>
-                            <td class="py-2">: {{ $salesOrder->pemesan }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 font-medium">NPWP</td>
-                            <td class="py-2">: {{ $salesOrder->npwp ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 font-medium">Syarat Pembayaran</td>
-                            <td class="py-2">: {{ $salesOrder->syarat_pembayaran ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 font-medium">Nomor Proyek</td>
-                            <td class="py-2">: {{ $salesOrder->nomor_proyek ?? '-' }}</td>
-                        </tr>
-                        <tr>
-                            <td class="py-2 font-medium">Nama Proyek</td>
-                            <td class="py-2">: {{ $salesOrder->nama_proyek ?? '-' }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1.5px solid;
+        }
+        .status-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
-            <div class="mb-6">
-                <table class="w-full">
-                    <tr>
-                        <td class="py-2 font-medium w-40">Alamat Proyek</td>
-                        <td class="py-2">: {{ $salesOrder->alamat_proyek ?? '-' }}</td>
-                    </tr>
-                </table>
-            </div>
+        .status-invoice      { background:#dbeafe; color:#1e40af; border-color:#bfdbfe; }
+        .status-down_payment { background:#fef9c3; color:#854d0e; border-color:#fde68a; }
+        .status-full_payment { background:#dcfce7; color:#14532d; border-color:#bbf7d0; }
+        .status-packing      { background:#ede9fe; color:#5b21b6; border-color:#ddd6fe; }
+        .status-on_shipment  { background:#ffe4e6; color:#9f1239; border-color:#fecdd3; }
+        .status-completed    { background:#22c55e; color:#ffffff; border-color:#16a34a; }
+        .status-canceled     { background:#fee2e2; color:#7f1d1f; border-color:#fecaca; }
 
-            {{-- Items Table --}}
-            <h4 class="text-lg font-medium mb-4">Detail Item</h4>
-            <div class="overflow-x-auto mb-6">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kode Produk</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Produk</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Unit</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Qty</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Harga</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Diskon %</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Diskon Rp</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Harga Setelah Diskon</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
-                        </tr>
-                    </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        @foreach($salesOrder->items as $index => $item)
-                        <tr>
-                            <td class="px-6 py-4 whitespace-nowrap">{{ $index + 1 }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap">{{ $item->kode_produk }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap">{{ $item->nama_produk }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap">{{ $item->kategori }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap">{{ $item->unit }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right">{{ number_format($item->qty, 2) }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right">Rp {{ number_format($item->harga, 0, ',', '.') }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right">{{ $item->diskon_persen }}%</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right">Rp {{ number_format($item->diskon_nominal, 0, ',', '.') }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right">Rp {{ number_format($item->harga_setelah_diskon, 0, ',', '.') }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right">Rp {{ number_format($item->jumlah, 0, ',', '.') }}</td>
-                        </tr>
+        /* Items table */
+        .items-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .items-table th {
+            padding: 8px 12px;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .items-table td {
+            padding: 11px 12px;
+            color: #1e293b;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+        .items-table tbody tr:last-child td { border-bottom: none; }
+        .items-table tbody tr:hover td { background: #f8fafc; }
+        .items-table tfoot tr td {
+            padding: 8px 12px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 13px;
+            border-bottom: none;
+        }
+        .items-table tfoot tr:last-child td {
+            font-size: 15px;
+            font-weight: 800;
+            color: #1e40af;
+            padding-top: 12px;
+            border-top: 2px solid #bfdbfe;
+        }
+
+        /* Documents table */
+        .documents-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .documents-table th {
+            padding: 8px 10px;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .documents-table td {
+            padding: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        /* Summary panel */
+        .show-summary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            border-radius: 14px;
+            padding: 20px 24px;
+            color: white;
+        }
+        .sum-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 13px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sum-row:last-child { border: none; }
+        .sum-row.total-row {
+            font-size: 17px;
+            font-weight: 800;
+            padding-top: 12px;
+            margin-top: 4px;
+            border-top: 1.5px solid rgba(255,255,255,0.3);
+        }
+        .sum-label { opacity: 0.8; }
+
+     .action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 18px;
+    min-width: 110px;
+    height: 38px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    border: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.action-btn svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.action-btn:active {
+    transform: translateY(0);
+}
+        .btn-back    { background:#f1f5f9; color:#475569; }
+        .btn-back:hover { background:#e2e8f0; }
+     /* Pipeline Button */
+.btn-pipeline {
+    background: linear-gradient(135deg, #6c5ce7 0%, #5b4bc4 100%);
+    color: white;
+}
+
+.btn-pipeline:hover {
+    background: linear-gradient(135deg, #5b4bc4 0%, #4a3ab3 100%);
+    box-shadow: 0 4px 12px rgba(108, 92, 231, 0.3);
+}
+
+/* Laba Rugi Button */
+.btn-laba-rugi-so {
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    color: white;
+}
+
+.btn-laba-rugi-so:hover {
+    background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+/* Print Button */
+.btn-print {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1.5px solid #fde68a;
+}
+
+.btn-print:hover {
+    background: #fde68a;
+    border-color: #fcd34d;
+}
+
+/* Item Request Button */
+.btn-item-request {
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    color: white;
+}
+
+.btn-item-request:hover {
+    background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+/* Edit Button */
+.btn-edit {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1.5px solid #bfdbfe;
+}
+
+.btn-edit:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+}
+
+/* Badge Temporary */
+.badge-temporary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    height: 38px;
+    background: #fef3c7;
+    color: #92400e;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #fde68a;
+    letter-spacing: 0.3px;
+}
+
+/* Temp badge text */
+.temp-badge {
+    font-size: 10px;
+    margin-left: 4px;
+    opacity: 0.9;
+}
+        .btn-update-status { background:#2563eb; color:#fff; }
+        .btn-update-status:hover { background:#1d4ed8; }
+        .btn-upload { background:#2563eb; color:#fff; padding:6px 16px; border-radius:8px; font-size:12px; }
+        .btn-upload:hover { background:#1d4ed8; }
+    </style>
+
+    
+<div class="py-8 px-4 max-w-screen-xl mx-auto">
+
+    {{-- ===== ACTION BAR ===== --}}
+
+   <div class="flex flex-wrap items-center justify-between gap-3 mb-6 p-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
+        <div class="flex items-center gap-3 flex-wrap">
+            @php
+                $showStatusMap = [
+                    'invoice'        => 'Invoice',
+                    'down_payment'   => 'Down Payment',
+                    'full_payment'   => 'Full Payment',
+                    'packing'        => 'Packing',
+                    'on_shipment'    => 'On Shipment',
+                    'completed'      => 'Completed/Delivered',
+                    'canceled'       => 'Canceled',
+                ];
+            @endphp
+            <span class="status-pill status-{{ $salesOrder->status }}">
+                <span class="status-pill-dot"></span>
+                {{ $showStatusMap[$salesOrder->status] ?? $salesOrder->status }}
+            </span>
+            <span class="text-xs text-gray-400">
+                Dibuat {{ $salesOrder->tanggal_so->format('d M Y') }}
+            </span>
+        </div>
+
+     <div class="flex items-center gap-2 flex-wrap">
+    @php
+        $user = Auth::user();
+        
+        // Cek partner_temporary dari user yang membuat SO
+        $isPartnerTemporary = false;
+        $penawaran = \App\Models\Penawaran::where('no_proyek', $salesOrder->nomor_proyek)
+            ->orWhere('no_penawaran', $salesOrder->no_penawaran)
+            ->first();
+    
+        // Cek partner_temporary dari penawaran
+        $isPartnerTemporary = false;
+        if($penawaran && $penawaran->partner_id) {
+            $partner = \App\Models\Partner::find($penawaran->partner_id);
+            if($partner && $partner->partner_temporary == 'YES') {
+                $isPartnerTemporary = true;
+            }
+        }
+        
+        // Logika akses
+        $hasAccess = false;
+        $canCreateItemRequest = false;
+        $isOwner = false;
+        
+        if ($user->isAdmin()) {
+            // Admin: akses semua
+            $hasAccess = true;
+            $canCreateItemRequest = true;
+        } 
+        elseif ($user->isSbu()) {
+            // SBU: bisa akses jika partner_temporary == YES
+            $hasAccess = $isPartnerTemporary;
+            $canCreateItemRequest = $isPartnerTemporary;
+        } 
+        elseif ($user->isPartner() || $user->role == 'partnership') {
+            // Partner: akses jika pemilik SO
+            $isOwner = $salesOrder->user_create == $user->id;
+            $hasAccess = $isOwner;
+            $canCreateItemRequest = $isOwner;
+        }
+        
+        $hasIR = $salesOrder->itemRequests && $salesOrder->itemRequests->count() > 0;
+        
+        // Cari pipeline berdasarkan nomor_proyek
+        $pipeline = \App\Models\MstPipeline::where('pipeline_code', $salesOrder->nomor_proyek)->first();
+        $pipelineSlug = $pipeline->slug ?? null;
+    @endphp
+
+    {{-- Kembali ke Pipeline --}}
+    @if($pipelineSlug)
+        <a href="{{ $user->isAdmin() ? route('admin.pipeline.show', $pipelineSlug) :
+                    ($user->isSbu() ? route('sbu.pipeline.show', $pipelineSlug) : 
+                    route('partnership.pipeline.show', $pipelineSlug)) }}"
+            class="action-btn btn-pipeline">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            Pipeline
+        </a>
+    @endif
+
+    {{-- Laba/Rugi & Print (hanya yang punya akses) --}}
+    @if($hasAccess)
+        <a href="{{ $user->isAdmin() ? route('admin.sales-orders.profit-loss', $salesOrder->slug) :
+                    ($user->isSbu() ? route('sbu.sales-orders.profit-loss', $salesOrder->slug) : 
+                    route('partnership.sales-orders.profit-loss', $salesOrder->slug)) }}"
+            class="action-btn btn-laba-rugi-so">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+            Laba/Rugi
+        </a>
+
+        <a href="{{ $user->isAdmin() ? route('admin.sales-orders.print', $salesOrder->slug) :
+                    ($user->isSbu() ? route('sbu.sales-orders.print', $salesOrder->slug) : 
+                    route('partnership.sales-orders.print', $salesOrder->slug)) }}"
+            target="_blank" class="action-btn btn-print">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+            </svg>
+            Print
+        </a>
+    @endif
+
+    {{-- Buat Item Request (jika bisa & BELUM ada IR) --}}
+    @if(!$hasIR && $salesOrder->canGenerateItemRequest() && $canCreateItemRequest)
+        @php
+            $irRoute = $user->isAdmin() ? route('admin.item-requests.create-from-so', $salesOrder->id) :
+                        ($user->isSbu() ? route('sbu.item-requests.create-from-so', $salesOrder->id) : 
+                        route('partnership.item-requests.create-from-so', $salesOrder->id));
+        @endphp
+        <a href="{{ $irRoute }}" class="action-btn btn-item-request">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+            </svg>
+            Buat Item Request
+          
+        </a>
+    @endif
+
+    {{-- Edit (hanya yang punya akses & status belum completed/canceled & BELUM ada IR) --}}
+    @if(!$hasIR && $hasAccess && !in_array($salesOrder->status, ['completed', 'canceled']))
+        <a href="{{ $user->isAdmin() ? route('admin.sales-orders.edit', $salesOrder->slug) :
+                    ($user->isSbu() ? route('sbu.sales-orders.edit', $salesOrder->slug) : 
+                    route('partnership.sales-orders.edit', $salesOrder->slug)) }}"
+            class="action-btn btn-edit">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+            </svg>
+            Edit
+         
+        </a>
+    @endif
+    
+    {{-- Tampilkan badge temporary jika akses karena partner_temporary --}}
+    @if($user->isSbu() && $isPartnerTemporary && $hasAccess)
+        <span class="badge-temporary">
+            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Akses via Partner Temporary
+        </span>
+    @endif
+</div>
+    </div>
+
+{{-- ===== UPDATE STATUS ===== --}}
+@php
+    $user = Auth::user();
+    
+    // Cek apakah dari partner temporary
+    $isPartnerTemporary = false;
+    $penawaran = \App\Models\Penawaran::where('no_proyek', $salesOrder->nomor_proyek)->first();
+    if($penawaran && $penawaran->partner_id) {
+        $partner = \App\Models\Partner::find($penawaran->partner_id);
+        if($partner && $partner->partner_temporary == 'YES') {
+            $isPartnerTemporary = true;
+        }
+    }
+    
+    // ===== LOGIKA UPDATE STATUS =====
+    $canUpdateStatus = false;
+    $filteredStatusList = [];
+    
+    if ($user->isAdmin()) {
+        // Admin: bisa semua status
+        $canUpdateStatus = true;
+        $filteredStatusList = $statusList;
+    } 
+    elseif ($user->isSbu() && $isPartnerTemporary) {
+        // SBU + Partner Temporary: LANGSUNG muncul dari awal (semua status)
+        $canUpdateStatus = true;
+        $filteredStatusList = $statusList;
+    }
+    elseif ($user->isSbu() && !$isPartnerTemporary) {
+        // SBU + Partner Biasa (NO): HANYA muncul jika status sudah full_payment
+        // Dan hanya status packing, on_shipment, completed, canceled
+        if ($salesOrder->status == 'full_payment') {
+            $canUpdateStatus = true;
+            $allowedStatuses = ['packing', 'on_shipment', 'completed', 'canceled'];
+            $filteredStatusList = array_intersect_key($statusList, array_flip($allowedStatuses));
+        } else {
+            $canUpdateStatus = false;
+        }
+    }
+    elseif ($user->isPartner() && $salesOrder->user_create == $user->id) {
+        // Partner biasa: hanya bisa update ke down_payment dan full_payment
+        $canUpdateStatus = true;
+        $allowedStatuses = ['down_payment', 'full_payment'];
+        $filteredStatusList = array_intersect_key($statusList, array_flip($allowedStatuses));
+    }
+    
+    $canManageDocuments = \App\Helpers\SalesOrderHelper::canManageDocuments($user, $salesOrder);
+    $allowedStatusForUpload = ['down_payment', 'full_payment', 'packing', 'on_shipment'];
+    $canUploadDelete = $canManageDocuments && in_array($salesOrder->status, $allowedStatusForUpload);
+@endphp
+
+{{-- FORM UPDATE STATUS (Hanya yang punya akses update) --}}
+@if($canUpdateStatus && $salesOrder->status !== 'canceled')
+<div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100 shadow-sm overflow-hidden mb-6">
+    <div class="px-5 py-3 bg-white/50 border-b border-blue-100">
+        <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <h3 class="text-sm font-semibold text-blue-800">Update Status & Informasi Pengiriman</h3>
+        </div>
+    </div>
+    
+    <div class="p-5">
+        <form action="{{ $user->isAdmin() ? route('admin.sales-orders.update-status', $salesOrder->slug) : 
+                        ($user->isSbu() ? route('sbu.sales-orders.update-status', $salesOrder->slug) : 
+                        route('partnership.sales-orders.update-status', $salesOrder->slug)) }}" 
+              method="POST">
+            @csrf
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {{-- Status --}}
+                <div class="lg:col-span-1">
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Status
+                    </label>
+                    <select name="status"  id="status_select" onchange="toggleCancel(this.value)"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                        @foreach($filteredStatusList as $value => $label)
+                            <option value="{{ $value }}" {{ $salesOrder->status == $value ? 'selected' : '' }}>
+                                {{ $label }}
+                            </option>
                         @endforeach
-                    </tbody>
-                    <tfoot class="bg-gray-50">
-                        <tr>
-                            <th colspan="10" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Subtotal</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Rp {{ number_format($salesOrder->subtotal, 0, ',', '.') }}</th>
-                        </tr>
-                        <tr>
-                            <th colspan="10" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Diskon</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Rp {{ number_format($salesOrder->diskon, 0, ',', '.') }}</th>
-                        </tr>
-                        <tr>
-                            <th colspan="10" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Total Setelah Diskon</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Rp {{ number_format($salesOrder->total_setelah_diskon, 0, ',', '.') }}</th>
-                        </tr>
-                        <tr>
-                            <th colspan="10" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">PPN ({{ $salesOrder->ppn_persen }}%)</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Rp {{ number_format($salesOrder->ppn, 0, ',', '.') }}</th>
-                        </tr>
-                        <tr>
-                            <th colspan="10" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
-                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Rp {{ number_format($salesOrder->total, 0, ',', '.') }}</th>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
+                    </select>
+                </div>
+                <div id="cancel_reason_div" style="display: none;" class="lg:col-span-1">
+    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+        Alasan Cancel <span class="text-red-500">*</span>
+    </label>
+    <textarea name="alasan" id="alasan_cancel" rows="2" 
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
+              placeholder="Masukkan alasan pembatalan..."></textarea>
+</div>
 
-            {{-- Audit Info --}}
-            <div class="text-sm text-gray-500">
-                <p>Dibuat oleh: {{ $salesOrder->creator->name ?? 'System' }} | {{ $salesOrder->created_at ? $salesOrder->created_at->format('d/m/Y H:i') : '' }}</p>
-                @if($salesOrder->updater)
-                <p>Diupdate oleh: {{ $salesOrder->updater->name }} | {{ $salesOrder->updated_at->format('d/m/Y H:i') }}</p>
+                {{-- Input Tambahan untuk Admin & SBU --}}
+                @if($user->isAdmin() || $user->isSbu())
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                        </svg>
+                        Nomor Pengiriman
+                    </label>
+                    <input type="text" name="nomor_resi" value="{{ old('nomor_resi', $salesOrder->nomor_resi ?? '') }}" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                           placeholder="Masukkan nomor pengiriman">
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
+                        </svg>
+                        Jasa Pengiriman
+                    </label>
+                    <input type="text" name="jasa_pengiriman" value="{{ old('jasa_pengiriman', $salesOrder->jasa_pengiriman ?? '') }}" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                           placeholder="">
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        Nomor BPB
+                    </label>
+                    <input type="text" name="nomor_bpb" value="{{ old('nomor_bpb', $salesOrder->nomor_bpb ?? '') }}" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                           placeholder="Masukkan nomor BPB">
+                </div>
+                @else
+                <div class="lg:col-span-3"></div>
+                @endif
+                
+                {{-- Tombol Submit --}}
+                <div class="flex items-end">
+                    <button type="submit" 
+                            class="w-full md:w-auto px-5 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </div>
+        </form>
+        
+        {{-- Info Notes --}}
+        @if($user->isPartner())
+        <div class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
+            <div class="flex items-start gap-2">
+                <svg class="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p class="text-xs text-blue-700">
+                    Partner hanya dapat mengubah status ke <span class="font-semibold">Down Payment</span> atau <span class="font-semibold">Full Payment</span>
+                </p>
+            </div>
+        </div>
+        @elseif($user->isSbu())
+        <div class="mt-4 p-3 bg-green-50 rounded-lg border border-green-100">
+            <div class="flex items-start gap-2">
+                <svg class="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+                <p class="text-xs text-green-700">
+                    SBU dapat mengupdate status dan informasi pengiriman untuk SO milik partner yang menjadi tanggung jawabnya
+                </p>
+            </div>
+        </div>
+        @endif
+    </div>
+</div>
+@endif
+
+{{-- Tampilkan pesan jika sudah canceled --}}
+@if($salesOrder->status === 'canceled')
+<div class="bg-gradient-to-r from-red-50 to-red-100 rounded-xl border border-red-200 shadow-sm overflow-hidden mb-6">
+    <div class="px-5 py-4">
+        <div class="flex items-center gap-3">
+            <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div>
+                <h3 class="text-sm font-semibold text-red-800">Sales Order Dibatalkan</h3>
+                @if($salesOrder->alasan)
+                <p class="text-xs text-red-600 mt-1">Alasan: {{ $salesOrder->alasan }}</p>
                 @endif
             </div>
         </div>
     </div>
+</div>
+@endif
+
+{{-- Informasi Item Request (jika ada) --}}
+@if($salesOrder->itemRequests && $salesOrder->itemRequests->count() > 0)
+@php
+    $latestIR = $salesOrder->itemRequests->sortByDesc('created_at')->first();
+@endphp
+<div class="show-card">
+    <div class="show-section-header" style="margin-bottom:14px; padding-bottom:12px">
+        <div class="show-icon" style="background:#f3e8ff; color:#9333ea;">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+        </div>
+        <div class="show-title">Item Request</div>
+    </div>
+
+    <div class="space-y-3">
+        {{-- Nomor IR --}}
+        <div class="flex items-start">
+            <div class="w-32 text-xs text-gray-500 shrink-0">Nomor IR</div>
+            <div class="text-sm font-mono text-purple-600 font-semibold">
+                : {{ $latestIR->nomor_ir ?? '-' }}
+            </div>
+        </div>
+        
+        {{-- Tanggal IR --}}
+        <div class="flex items-start">
+            <div class="w-32 text-xs text-gray-500 shrink-0">Tanggal IR</div>
+            <div class="text-sm text-gray-700">
+                : {{ $latestIR->created_at ? \Carbon\Carbon::parse($latestIR->created_at)->format('d/m/Y H:i') : '-' }}
+            </div>
+        </div>
+        
+        {{-- Dibuat oleh --}}
+        <div class="flex items-start">
+            <div class="w-32 text-xs text-gray-500 shrink-0">Dibuat oleh</div>
+            <div class="text-sm text-gray-700">
+                : {{ $latestIR->creator->name ?? 'System' }}
+            </div>
+        </div>
+        
+        {{-- Link ke detail IR --}}
+        <div class="mt-2 pt-2 border-t border-gray-100">
+            <a href="{{ Auth::user()->isAdmin() ? route('admin.item-requests.show', $latestIR->slug) : 
+            (Auth::user()->isSbu() ? route('sbu.item-requests.show', $latestIR->slug) : 
+            route('partnership.item-requests.show', $latestIR->slug)) }}" 
+   target="_blank"
+   class="inline-flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800">
+    Lihat Detail Item Request
+</a>
+        </div>
+    </div>
+</div>
+@endif
+{{-- INFO PENGIRIMAN (Readonly untuk Partner yang tidak punya akses update) --}}
+@if(!$canUpdateStatus && ($salesOrder->nomor_resi || $salesOrder->jasa_pengiriman || $salesOrder->nomor_bpb))
+<div class="bg-gray-50 rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-6">
+    <div class="px-5 py-3 bg-gray-100 border-b border-gray-200">
+        <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <h3 class="text-sm font-semibold text-gray-700">Informasi Pengiriman</h3>
+        </div>
+    </div>
+    <div class="p-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Nomor Resi</label>
+                <div class="text-sm text-gray-800 bg-white px-3 py-2 rounded-lg border border-gray-200">
+                    {{ $salesOrder->nomor_resi ?? '—' }}
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Jasa Pengiriman</label>
+                <div class="text-sm text-gray-800 bg-white px-3 py-2 rounded-lg border border-gray-200">
+                    {{ $salesOrder->jasa_pengiriman ?? '—' }}
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Nomor BPB</label>
+                <div class="text-sm text-gray-800 bg-white px-3 py-2 rounded-lg border border-gray-200">
+                    {{ $salesOrder->nomor_bpb ?? '—' }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+            {{-- LEFT COLUMN (Lebar 2/3) --}}
+            <div class="lg:col-span-2 space-y-4">
+
+                {{-- Identitas SO --}}
+                <div class="show-card">
+                    <div class="show-section-header">
+                        <div class="show-icon" style="background:#eff6ff">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <div>
+                            <div class="show-title">Identitas Sales Order</div>
+                            <div class="show-subtitle">Nomor dan referensi dokumen</div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <div>
+                            <div class="info-label">Nomor SO</div>
+                            <div class="info-value font-mono text-blue-700 text-sm">{{ $salesOrder->nomor_so }}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Kode Wilayah</div>
+                            <div class="info-value">{{ $salesOrder->kode_wilayah ?? '—' }}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Tanggal SO</div>
+                            <div class="info-value">{{ $salesOrder->tanggal_so->format('d M Y') }}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Syarat Pembayaran</div>
+                            <div class="info-value">{{ $salesOrder->syarat_pembayaran ?: '—' }}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Nomor Ref Pelanggan</div>
+                            <div class="info-value {{ !$salesOrder->nomor_ref_pelanggan ? 'muted' : '' }}">{{ $salesOrder->nomor_ref_pelanggan ?: '—' }}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Nomor Penawaran</div>
+                            <div class="info-value {{ !$salesOrder->no_penawaran ? 'muted' : '' }}">{{ $salesOrder->no_penawaran ?: '—' }}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Nomor Kontrak</div>
+                            <div class="info-value {{ !$salesOrder->nomor_kontrak ? 'muted' : '' }}">{{ $salesOrder->nomor_kontrak ?: '—' }}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Tanggal Kontrak</div>
+                            <div class="info-value {{ !$salesOrder->tanggal_kontrak ? 'muted' : '' }}">
+                                {{ $salesOrder->tanggal_kontrak ? $salesOrder->tanggal_kontrak->format('d M Y') : '—' }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Pemesan --}}
+                <div class="show-card">
+                    <div class="show-section-header">
+                        <div class="show-icon" style="background:#f0fdf4">
+                            <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                        </div>
+                        <div>
+                            <div class="show-title">Informasi Pemesan</div>
+                            <div class="show-subtitle">Data pelanggan dan lokasi proyek</div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <div>
+                            <div class="info-label">Nama Pemesan</div>
+                            <div class="info-value">{{ $salesOrder->customer->customer_name }}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">NPWP</div>
+                            <div class="info-value {{ !$salesOrder->npwp ? 'muted' : '' }}">{{ $salesOrder->npwp ?: '—' }}</div>
+                        </div>
+                        
+                        {{-- NOMOR PROYEK (DENGAN LINK KE PIPELINE JIKA ADA) --}}
+                        <div>
+                            <div class="info-label">Nomor Proyek</div>
+                            <div class="info-value {{ !$salesOrder->nomor_proyek ? 'muted' : '' }}">
+                                @if($salesOrder->nomor_proyek && $salesOrder->pipeline)
+                                    <span class="font-mono text-blue-700 font-semibold">{{ $salesOrder->nomor_proyek }}</span>
+                                    <span class="text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full ml-2 inline-flex items-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                        </svg>
+                                        Pipeline
+                                    </span>
+                                @else
+                                    {{ $salesOrder->nomor_proyek ?: '—' }}
+                                @endif
+                            </div>
+                        </div>
+                        
+                        {{-- NAMA PROYEK (DENGAN SUMBER DARI PIPELINE) --}}
+                        <div class="col-span-2">
+                            <div class="info-label">Nama Proyek</div>
+                            <div class="info-value {{ !$salesOrder->nama_proyek ? 'muted' : '' }}">
+                                {{ $salesOrder->nama_proyek ?: '—' }}
+                                @if($salesOrder->pipeline && $salesOrder->pipeline->pipeline_name != $salesOrder->nama_proyek)
+                                    <span class="text-xs text-yellow-600 bg-yellow-50 px-2 py-0.5 rounded-full ml-2">
+                                        ⚠️ Tidak sinkron
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                        
+                        {{-- ALAMAT PROYEK (DENGAN SUMBER DARI PIPELINE) --}}
+                        <div class="col-span-2 md:col-span-3">
+                            <div class="info-label">Alamat Proyek</div>
+                            <div class="info-value {{ !$salesOrder->alamat_proyek ? 'muted' : '' }}">
+                                {{ $salesOrder->alamat_proyek ?: '—' }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- RIGHT COLUMN (Lebar 1/3) --}}
+            <div class="space-y-4">
+
+                {{-- Summary --}}
+                <div class="show-summary">
+                    <div class="text-xs font-semibold uppercase tracking-wider opacity-70 mb-3">Ringkasan Harga</div>
+                    <div class="sum-row">
+                        <span class="sum-label">Subtotal</span>
+                        <span class="font-semibold">Rp {{ number_format($salesOrder->subtotal, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="sum-row">
+                        <span class="sum-label">Diskon</span>
+                        <span class="font-semibold text-yellow-200">— Rp {{ number_format($salesOrder->diskon, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="sum-row">
+                        <span class="sum-label">Setelah Diskon</span>
+                        <span class="font-semibold">Rp {{ number_format($salesOrder->total_setelah_diskon, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="sum-row">
+                        <span class="sum-label">PPN ({{ $salesOrder->ppn_persen }}%)</span>
+                        <span class="font-semibold">Rp {{ number_format($salesOrder->ppn, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="sum-row total-row">
+                        <span>TOTAL</span>
+                        <span>Rp {{ number_format($salesOrder->total, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+
+                {{-- Audit Info --}}
+                <div class="show-card">
+                    <div class="show-section-header" style="margin-bottom:14px; padding-bottom:12px">
+                        <div class="show-icon" style="background:#f8fafc">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <div class="show-title">Informasi Audit</div>
+                    </div>
+
+                    <div class="space-y-3">
+                        @if($salesOrder->creator)
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs flex-shrink-0">
+                                {{ strtoupper(substr($salesOrder->creator->name, 0, 1)) }}
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Dibuat oleh</div>
+                                <div class="text-sm font-semibold text-slate-700">{{ $salesOrder->creator->name }}</div>
+                                <div class="text-xs text-slate-400">{{ $salesOrder->created_at_wib }}</div>
+                            </div>
+                        </div>
+                        @endif
+
+                        @if($salesOrder->updater)
+                        <div class="flex items-center gap-3 pt-3 border-t border-slate-100">
+                            <div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold text-xs flex-shrink-0">
+                                {{ strtoupper(substr($salesOrder->updater->name, 0, 1)) }}
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Diupdate oleh</div>
+                                <div class="text-sm font-semibold text-slate-700">{{ $salesOrder->updater->name }}</div>
+                                <div class="text-xs text-slate-400">{{ $salesOrder->updated_at_wib }}</div>
+                            </div>
+                        </div>
+                        @endif
+                    </div>
+                </div>
+
+            </div>{{-- end right column --}}
+        </div>
+               {{-- DOKUMEN PEMBAYARAN --}}
+<div id="dokumen-pembayaran" class="show-card mt-3">
+    <div class="show-section-header">
+        <div class="show-icon" style="background:#fef3c7">
+            <svg class="w-4 h-4 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+        </div>
+        <div>
+            <div class="show-title">Dokumen Pembayaran</div>
+            <div class="show-subtitle">{{ $salesOrder->documents->count() }} dokumen terlampir</div>
+        </div>
+    </div>
+
+   @php
+    $user = Auth::user();
+    $allowedStatusForUpload = ['down_payment', 'full_payment', 'packing', 'on_shipment'];
+    
+    // ===== LOGIKA CAN MANAGE DOCUMENTS =====
+    $canManageDocs = false;
+    
+    if ($user->isAdmin()) {
+        // Admin: bisa manage semua dokumen
+        $canManageDocs = true;
+    } 
+    elseif ($user->isSbu()) {
+        // SBU: BISA manage dokumen untuk SEMUA partner (baik temporary maupun tidak)
+        $canManageDocs = true;
+    }
+    elseif ($user->isPartner() && $salesOrder->user_create == $user->id) {
+        // Partner pemilik SO: BISA manage dokumen
+        $canManageDocs = true;
+    }
+    
+    $canUploadDelete = $canManageDocs && in_array($salesOrder->status, $allowedStatusForUpload);
+@endphp
+
+{{-- Form Upload Dokumen --}}
+@if($canUploadDelete)
+<div class="mb-4 p-4 bg-gray-50 rounded-lg">
+    <form action="{{ $user->isAdmin() ? route('admin.sales-orders.upload-document', $salesOrder->slug) : 
+                    ($user->isSbu() ? route('sbu.sales-orders.upload-document', $salesOrder->slug) : 
+                    route('partnership.sales-orders.upload-document', $salesOrder->slug)) }}" 
+        method="POST" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        @csrf
+        <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Tipe Dokumen</label>
+            <select name="type_doc_id" class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 text-sm" required>
+                <option value="">Pilih Tipe Dokumen</option>
+                @foreach($typeDocs as $typeDoc)
+                    <option value="{{ $typeDoc->id }}">
+                        {{ $typeDoc->nama }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Upload File</label>
+            <input type="file" name="upload_document" class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 text-sm" accept="image/jpeg,image/png,image/jpg,application/pdf" required>
+        </div>
+        
+        {{-- 🔥 FIELD CATATAN 🔥 --}}
+        <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Catatan (Opsional)</label>
+            <input type="text" name="catatan" class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 text-sm">
+        </div>
+        
+        <div>
+            <button type="submit" class="w-full btn-upload">
+             
+                    Upload Dokumen
+             
+            </button>
+        </div>
+    </form>
+</div>
+    @elseif($canManageDocs && !in_array($salesOrder->status, ['canceled']))
+    <div class="mb-4 p-3 bg-yellow-50 rounded-lg text-xs text-yellow-700">
+        <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        Upload dokumen hanya tersedia pada status: Down Payment, Full Payment, Packing, atau On Shipment.
+    </div>
+    @endif
+
+   {{-- Tabel Dokumen --}}
+@if($salesOrder->documents->count() > 0)
+<div class="overflow-x-auto">
+    <table class="documents-table">
+        <thead>
+            <tr>
+                <th class="text-left">No</th>
+                <th class="text-left">Tipe Dokumen</th>
+                <th class="text-left">Catatan</th> {{-- 🔥 KOLOM CATATAN --}}
+                <th class="text-left">Diupload Oleh</th>
+                <th class="text-left">Tgl Upload</th>
+                <th class="text-left">Diupdate Oleh</th>
+                <th class="text-left">Tgl Update</th>
+                @if($canUploadDelete)
+                <th class="text-center">Aksi</th>
+                @endif
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($salesOrder->documents as $idx => $doc)
+            <tr>
+                <td class="text-xs text-gray-500">{{ $idx + 1 }}</td>
+                <td class="text-xs font-medium text-gray-800">{{ $doc->typeDoc->nama ?? '-' }}</td>
+                
+                {{-- 🔥 TAMPILAN CATATAN 🔥 --}}
+                <td class="text-xs text-gray-600 max-w-xs">
+                    @if($doc->catatan)
+                        <div class="bg-gray-100 rounded px-2 py-1 inline-block">
+                            {{ $doc->catatan }}
+                        </div>
+                    @else
+                        <span class="text-gray-400 italic">-</span>
+                    @endif
+                </td>
+                <td class="text-xs text-gray-600">{{ $doc->creator->name ?? 'System' }}</td>
+                <td class="text-xs text-gray-600">{{ $doc->created_at_wib }}</td>
+                <td class="text-xs text-gray-600">{{ $doc->updater->name ?? '-' }}</td>
+                <td class="text-xs text-gray-600">{{ $doc->updated_at_wib }}</td>
+                @if($canUploadDelete)
+                <td class="text-center">
+                    <div class="flex items-center justify-center gap-2">
+                        <button type="button" 
+                                onclick="openEditDocumentModal({{ $doc->id }}, '{{ $salesOrder->slug }}', {{ $doc->type_doc_id }}, '{{ addslashes($doc->catatan) }}')"
+                                class="text-blue-600 hover:text-blue-900" title="Edit">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </button>
+
+                             <a href="{{ asset('storage/' . $doc->upload_document) }}" target="_blank" 
+                       class="inline-flex items-center gap-1 px-2 py-1 bg-green-50 hover:bg-green-100 text-green-700 text-xs font-medium rounded border border-green-200">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                        </svg>
+                    </a>
+                        
+                        <form action="{{ $user->isAdmin() ? route('admin.sales-orders.delete-document', [$salesOrder->slug, $doc->id]) : 
+                                        ($user->isSbu() ? route('sbu.sales-orders.delete-document', [$salesOrder->slug, $doc->id]) : 
+                                        route('partnership.sales-orders.delete-document', [$salesOrder->slug, $doc->id])) }}" 
+                            method="POST" class="inline" onsubmit="return confirm('Hapus dokumen ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-red-600 hover:text-red-900" title="Hapus">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+                @endif
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+    @else
+    <div class="text-center py-6 text-gray-400 bg-gray-50 rounded-lg">
+        <svg class="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <p class="text-sm">Belum ada dokumen pembayaran</p>
+    </div>
+    @endif
+</div>
+
+         {{-- Items --}}
+                <div class="show-card mt-3">
+                    <div class="show-section-header">
+                        <div class="show-icon" style="background:#fdf4ff">
+                            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                        </div>
+                        <div>
+                            <div class="show-title">Detail Produk</div>
+                            <div class="show-subtitle">{{ count($salesOrder->items) }} produk dipesan</div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="items-table">
+                            <thead>
+                                <tr>
+                                    <th class="text-left">#</th>
+                                    <th class="text-left">Kode</th>
+                                    <th class="text-left">Nama Produk</th>
+                                    <th class="text-left">Kategori</th>
+                                    <th class="text-center">Unit</th>
+                                    <th class="text-right">Qty</th>
+                                    <th class="text-right">Harga</th>
+                                    <th class="text-right">Diskon %</th>
+                                    <th class="text-right">Jumlah</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($salesOrder->items as $idx => $item)
+                                <tr>
+                                    <td class="text-gray-400 text-xs font-medium">{{ $idx + 1 }}</td>
+                                    <td class="font-mono text-xs text-blue-700 font-semibold">{{ $item->kode_produk }}</td>
+                                    <td class="font-medium">{{ $item->nama_produk }}</td>
+                                    <td class="text-slate-400 text-xs">{{ $item->kategori }}</td>
+                                    <td class="text-center text-xs">{{ $item->unit }}</td>
+                                    <td class="text-right">{{ number_format($item->qty, 2) }}</td>
+                                    <td class="text-right text-slate-600">Rp {{ number_format($item->harga, 0, ',', '.') }}</td>
+                                    <td class="text-right">
+                                        @if($item->diskon_persen > 0)
+                                        <span class="inline-block px-1.5 py-0.5 bg-orange-50 text-orange-600 rounded text-xs font-semibold">{{ $item->diskon_persen }}%</span>
+                                        @else
+                                        <span class="text-slate-300">—</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-right font-semibold text-slate-800">Rp {{ number_format($item->jumlah, 0, ',', '.') }}</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="8" class="text-right text-slate-500 font-medium">Subtotal</td>
+                                    <td class="text-right font-semibold">Rp {{ number_format($salesOrder->subtotal, 0, ',', '.') }}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="8" class="text-right text-slate-500 font-medium">Diskon</td>
+                                    <td class="text-right text-orange-600 font-semibold">— Rp {{ number_format($salesOrder->diskon, 0, ',', '.') }}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="8" class="text-right text-slate-500 font-medium">PPN ({{ $salesOrder->ppn_persen }}%)</td>
+                                    <td class="text-right font-semibold">Rp {{ number_format($salesOrder->ppn, 0, ',', '.') }}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="8" class="text-right">TOTAL</td>
+                                    <td class="text-right">Rp {{ number_format($salesOrder->total, 0, ',', '.') }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+    </div>
+@if((Auth::user()->isAdmin() || Auth::user()->isSbu() || Auth::user()->isPartner()) && in_array($salesOrder->status, ['down_payment', 'full_payment', 'packing', 'on_shipment']))
+    @include('sales-orders.partials.edit-document-modal')
+@endif
+<script>
+function toggleCancel(value) {
+    var div = document.getElementById('cancel_reason_div');
+    var textarea = document.getElementById('alasan_cancel');
+    
+    if (value === 'canceled') {
+        div.style.display = 'block';
+        textarea.required = true;
+    } else {
+        div.style.display = 'none';
+        textarea.required = false;
+        textarea.value = '';
+    }
+}
+
+// Jalankan saat halaman load
+document.addEventListener('DOMContentLoaded', function() {
+    var select = document.querySelector('select[name="status"]');
+    if (select) {
+        toggleCancel(select.value);
+    }
+});
+</script>
 </x-app-layout>
