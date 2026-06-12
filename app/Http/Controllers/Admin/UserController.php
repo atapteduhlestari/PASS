@@ -50,8 +50,9 @@ class UserController extends Controller
     
     if ($request->role == 'sbu_koordinator') {
         $sbu_id = $request->sbu_id;
-    } elseif ($request->role == 'partner') {
-        $partner_id = $request->partner_id;
+        } elseif ($request->role == 'partner') {
+            $partner_id = $request->partner_id;
+            $sbu_id = $request->partner_id;
     }
 
     User::create([
@@ -82,35 +83,49 @@ class UserController extends Controller
     /**
      * UPDATE USER
      */
-    public function update(Request $request, User $user)
-    {
-        $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:8|confirmed',
-            'role'     => 'required|in:admin_pusat,sbu_koordinator,partner',
-            'sbu_id'   => 'nullable|required_if:role,sbu_koordinator,partner',
-        ]);
+public function update(Request $request, User $user)
+{
+    // 🔥 LOG 1: Data masuk
+    \Log::info('UPDATE USER - Request data:', $request->all());
 
+    $request->validate([
+        'name'       => 'required|string|max:255',
+        'email'      => 'required|email|unique:users,email,' . $user->id,
+        'password'   => 'nullable|min:8|confirmed',
+        'role'       => 'required|in:admin_pusat,admin_proyek,sbu_koordinator,partner',
+        'sbu_id'     => 'nullable|required_if:role,sbu_koordinator',
+        'partner_id' => 'nullable|required_if:role,partner',
+    ]);
 
-        $data = [
-            'name'   => $request->name,
-            'email'  => $request->email,
-            'role'   => $request->role,
-            'sbu_id' => in_array($request->role, [User::ROLE_SBU, User::ROLE_PARTNER])
-                ? $request->sbu_id
-                : null,
+    // 🔥 LOG 2: Setelah validasi
+    \Log::info('UPDATE USER - After validation, role: ' . $request->role);
+    \Log::info('UPDATE USER - sbu_id: ' . $request->sbu_id);
+    \Log::info('UPDATE USER - partner_id: ' . $request->partner_id);
 
-        ];
+    $data = [
+        'name'       => $request->name,
+        'email'      => $request->email,
+        'role'       => $request->role,
+        'sbu_id'     => $request->role === 'sbu_koordinator' ? $request->sbu_id : null,
+        'sbu_id'     => $request->role === 'partner' ? $request->sbu_id : null,
+        'partner_id' => $request->role === 'partner' ? $request->sbu_id : null,
+    ];
 
-        if ($request->filled('password')) {
-            $data['password'] = Hash::make($request->password);
-        }
+    // 🔥 LOG 3: Data yang akan diupdate
+    \Log::info('UPDATE USER - Data to update:', $data);
 
-        $user->update($data);
-
-        return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui');
+    if ($request->filled('password')) {
+        $data['password'] = Hash::make($request->password);
+        \Log::info('UPDATE USER - Password changed');
     }
+
+    $user->update($data);
+
+    // 🔥 LOG 4: User setelah update
+    \Log::info('UPDATE USER - User updated, ID: ' . $user->id . ', Role: ' . $user->role);
+
+    return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui');
+}
 
     /**
      * HAPUS USER

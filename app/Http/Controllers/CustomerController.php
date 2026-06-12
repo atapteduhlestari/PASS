@@ -67,7 +67,9 @@ public function index(Request $request)
                 $q->where('kabupaten_id', $request->kabupaten_id);
             });
         }
-        
+        if ($request->filled('tanggal_lahir')) {
+    $query->whereDate('tgl_lahir', $request->tanggal_lahir);
+}
         // Data untuk filter
         $sbus = SbuKoordinator::orderBy('nama_sbu')->get();
         
@@ -120,6 +122,9 @@ public function index(Request $request)
                 $q->where('kabupaten_id', $request->kabupaten_id);
             });
         }
+        if ($request->filled('tanggal_lahir')) {
+    $query->whereDate('tgl_lahir', $request->tanggal_lahir);
+}
         
         // Data untuk filter SBU (hanya provinsi & kabupaten milik SBU)
         $sbuProvinsiIds = DB::table('sbu_koordinator_wilayah')
@@ -161,6 +166,9 @@ public function index(Request $request)
         if (!$partner) {
             return redirect()->route('dashboard')->with('error', 'Akun Anda belum terhubung dengan data Partner.');
         }
+        if ($request->filled('tanggal_lahir')) {
+    $query->whereDate('tgl_lahir', $request->tanggal_lahir);
+}
         
         // Filter berdasarkan partner ini
         $query->where('partner_id', $partner->id);
@@ -271,6 +279,7 @@ public function index(Request $request)
         'phone' => 'required|string|max:20',
         'address' => 'required|string',
         'npwp' => 'nullable|string|max:30',
+        'tgl_lahir' => 'nullable|date|max:30',
         'latitude' => 'nullable|numeric',
         'longitude' => 'nullable|numeric',
         'maps_address' => 'nullable|string',
@@ -297,6 +306,7 @@ public function index(Request $request)
             'phone' => $validated['phone'],
             'address' => $validated['address'],
             'npwp' => $validated['npwp'] ?? null,
+            'tgl_lahir' => $validated['tgl_lahir'] ?? null,
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
             'maps_address' => $validated['maps_address'] ?? null,
@@ -334,6 +344,7 @@ public function index(Request $request)
             'phone' => $validated['phone'],
             'address' => $validated['address'],
             'npwp' => $validated['npwp'] ?? null,
+            'tgl_lahir' => $validated['tgl_lahir'] ?? null,
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
             'maps_address' => $validated['maps_address'] ?? null,
@@ -368,6 +379,7 @@ public function index(Request $request)
             'phone' => $validated['phone'],
             'address' => $validated['address'],
             'npwp' => $validated['npwp'] ?? null,
+            'tgl_lahir' => $validated['tgl_lahir'] ?? null,
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
             'maps_address' => $validated['maps_address'] ?? null,
@@ -541,6 +553,7 @@ public function index(Request $request)
         'phone' => 'required|string|max:20',
         'address' => 'required|string',
         'npwp' => 'nullable|string|max:30',
+        'tgl_lahir' => 'nullable|date|max:30',
         'latitude' => 'nullable|numeric',
         'longitude' => 'nullable|numeric',
         'maps_address' => 'nullable|string',
@@ -567,6 +580,7 @@ public function index(Request $request)
             'phone' => $validated['phone'],
             'address' => $validated['address'],
             'npwp' => $validated['npwp'] ?? null,
+            'tgl_lahir' => $validated['tgl_lahir'] ?? null,
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
             'maps_address' => $validated['maps_address'] ?? null,
@@ -602,6 +616,7 @@ public function index(Request $request)
             'phone' => $validated['phone'],
             'address' => $validated['address'],
             'npwp' => $validated['npwp'] ?? null,
+            'tgl_lahir' => $validated['tgl_lahir'] ?? null,
             'latitude' => $validated['latitude'] ?? null,
             'longitude' => $validated['longitude'] ?? null,
             'maps_address' => $validated['maps_address'] ?? null,
@@ -739,6 +754,7 @@ public function index(Request $request)
             'email' => $request->email,
             'phone' => $request->phone,
             'npwp' => $request->npwp ?? null,
+            'tgl_lahir' => $request->tgl_lahir ?? null,
             'user_date' => Auth::id(),
             'user_update' => Auth::id(),
         ]);

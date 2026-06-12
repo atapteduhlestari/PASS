@@ -488,9 +488,9 @@
           
             <div>
     <label class="so-label">Nama Pemesan <span class="req">*</span></label>
-    <input type="text" name="pemesan" 
-        value="{{ $penawaranData['pemesan'] ?? $defaultPemesan ?? '' }}"
-        class="so-input readonly" readonly>
+<input type="text" name="customer_name" 
+    value="{{ $penawaranData->customer->customer_name ?? ($penawaranData['customer']['customer_name'] ?? $defaultPemesan ?? '') }}"
+    class="so-input readonly" readonly>
     <!-- <input type="text" name="pemesan" 
         value="{{ $penawaranData['pemesan'] ?? $defaultPemesan ?? '' }}"
         class="so-input readonly" readonly> -->

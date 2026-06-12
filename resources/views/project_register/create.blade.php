@@ -1,9 +1,19 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Project Register - FORM
-        </h2>
-    </x-slot>
+<x-slot name="header">
+    <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+        </div>
+        <div>
+            <h2 class="font-bold text-xl text-gray-800">
+                {{ isset($project) ? 'Edit Project Register' : 'Tambah Project Register' }}
+            </h2>
+            <p class="text-sm text-gray-500">Lengkapi data project register dengan benar</p>
+        </div>
+    </div>
+</x-slot>
     <style>
         #addCustomerForm .form-control.error,
 #addCustomerForm .form-select.error {
@@ -1271,7 +1281,7 @@
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
                         <div>
-                            <label class="form-label">Estimasi Mulai Konstruksi</label>
+                            <label class="form-label">Estimasi Mulai Konstruksi <span class="text-red-500">*</span></label>
                             <input type="date" 
                                    name="estimate_const_start" 
                                    id="estimate_const_start"
@@ -1284,7 +1294,7 @@
                         </div>
                         
                         <div>
-                            <label class="form-label">Estimasi Kontruksi Berakhir</label>
+                            <label class="form-label">Estimasi Kontruksi Berakhir <span class="text-red-500">*</span></label>
                             <input type="date" 
                                    name="estimate_const_end" 
                                    id="estimate_const_end"
@@ -1707,6 +1717,10 @@
                         <div>
                             <label class="form-label">Nama Customer <span class="text-red-500">*</span></label>
                             <input type="text" name="customer_name" id="customer_name" class="form-control" placeholder="Masukkan nama customer">
+                        </div>
+                        <div>
+                            <label class="form-label">Tanggal Lahir </label>
+                            <input type="date" name="tgl_lahir" id="tgl_lahir" class="form-control">
                         </div>
 
                         <div>
@@ -2342,11 +2356,17 @@ function resetAddCustomerFormErrors() {
             document.getElementById('addCustomerForm').reset();
             // document.getElementById('sbu_koordinator_display').value = '';
             document.getElementById('sbu_koordinator_id').value = '';
+
+              const stakeholderType = currentStakeholderType;
+            openStakeholderModalByType(stakeholderType);
         }
 
         function closeAddCustomerModalOnOutsideClick(event) {
             if (event.target.id === 'addCustomerModal') {
                 closeAddCustomerModal();
+
+                  const stakeholderType = currentStakeholderType;
+            openStakeholderModalByType(stakeholderType);
             }
         }
       function addCustomerToTable(customer) {
@@ -2454,6 +2474,7 @@ function escapeHtml(text) {
     // Ambil nilai dari setiap field
     const companyName = document.getElementById('company_name').value.trim();
     const customerName = document.getElementById('customer_name').value.trim();
+    const tglLahir = document.getElementById('tgl_lahir').value.trim();
     const customerType = document.getElementById('customer_type_id').value;
     const address = document.getElementById('address').value.trim();
     const email = document.getElementById('email').value.trim();

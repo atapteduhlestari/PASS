@@ -499,37 +499,53 @@
                                                     @endif
                                                 </div>
 
-                                                {{-- KECAMATAN LIST --}}
-                                                <div id="kab-{{ $kab->id }}"
-                                                     class="{{ $search ? '' : 'hidden' }} border-t border-green-100 bg-white px-3 md:px-4 py-3">
-                                                    @if($kab->children->isEmpty())
-                                                        <p class="text-xs text-gray-400 italic">Belum ada kecamatan</p>
-                                                    @else
-                                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                                                            @foreach($kab->children as $kec)
-                                                                <div class="tree-kec px-3 py-2 flex items-center justify-between gap-2">
-                                                                    <div class="flex items-center gap-1.5 min-w-0">
-                                                                        <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0"></span>
-                                                                        <span class="text-xs text-gray-700 truncate">{{ $kec->nama }}</span>
-                                                                        <span class="font-mono text-[10px] text-gray-400 shrink-0">{{ $kec->id }}</span>
-                                                                    </div>
-                                                                    
-                                                                    @if($canModify)
-                                                                        <div class="flex gap-1 shrink-0">
-                                                                            <button onclick="openEditModal('{{ $kec->id }}','{{ addslashes($kec->nama) }}','{{ $kec->parent_id }}','kecamatan','')"
-                                                                                    class="btn-edit !px-2 !py-1 !text-[10px]">Edit</button>
-                                                                            <form action="{{ route('admin.wilayah.destroy', $kec->id) }}" method="POST"
-                                                                                  onsubmit="return confirmDelete('{{ $kec->nama }}')" class="inline">
-                                                                                @csrf @method('DELETE')
-                                                                                <button class="btn-del !px-2 !py-1 !text-[10px]">Hapus</button>
-                                                                            </form>
-                                                                        </div>
-                                                                    @endif
-                                                                </div>
-                                                            @endforeach
-                                                        </div>
-                                                    @endif
-                                                </div>
+                                               {{-- KECAMATAN LIST --}}
+<div id="kab-{{ $kab->id }}"
+     class="{{ $search ? '' : 'hidden' }} border-t border-green-100 bg-white px-3 md:px-4 py-3">
+    @if($kab->children->isEmpty())
+        <p class="text-xs text-gray-400 italic">Belum ada kecamatan</p>
+    @else
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            @foreach($kab->children as $kec)
+                @php
+                    $partnerKecamatanCount = $kec->partner_kecamatan_count ?? 0;
+                @endphp
+                <div class="tree-kec px-3 py-2 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0"></span>
+                        <span class="text-xs text-gray-700 truncate">{{ $kec->nama }}</span>
+                        <span class="font-mono text-[10px] text-gray-400 shrink-0">{{ $kec->id }}</span>
+                        
+                        {{-- ANGKA JUMLAH PARTNER KECAMATAN --}}
+                        @if($partnerKecamatanCount > 0)
+                            <a href="{{ route('partner-kecamatan.index', ['kecamatan_id' => $kec->id]) }}"
+                               class="ml-auto inline-flex items-center justify-center min-w-[28px] h-5 px-1.5 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-full text-[10px] font-bold transition"
+                               title="Lihat {{ $partnerKecamatanCount }} partner">
+                                {{ $partnerKecamatanCount }}
+                            </a>
+                        @else
+                            <span class="ml-auto inline-flex items-center justify-center min-w-[28px] h-5 px-1.5 bg-gray-100 text-gray-400 rounded-full text-[10px] font-bold">
+                                0
+                            </span>
+                        @endif
+                    </div>
+                    
+                    @if($canModify)
+                        <div class="flex gap-1 shrink-0">
+                            <button onclick="openEditModal('{{ $kec->id }}','{{ addslashes($kec->nama) }}','{{ $kec->parent_id }}','kecamatan','')"
+                                    class="btn-edit !px-2 !py-1 !text-[10px]">Edit</button>
+                            <form action="{{ route('admin.wilayah.destroy', $kec->id) }}" method="POST"
+                                  onsubmit="return confirmDelete('{{ $kec->nama }}')" class="inline">
+                                @csrf @method('DELETE')
+                                <button class="btn-del !px-2 !py-1 !text-[10px]">Hapus</button>
+                            </form>
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
+</div>
                                             </div>
                                         @endforeach
                                     </div>

@@ -70,6 +70,7 @@ class SalesOrder extends Model
     const STATUS_INVOICE = 'invoice';
     const STATUS_DOWN_PAYMENT = 'down_payment';
     const STATUS_FULL_PAYMENT = 'full_payment';
+    const STATUS_PREPARETION = 'preparetion';
     const STATUS_PACKING = 'packing';
     const STATUS_ON_SHIPMENT = 'on_shipment';
     const STATUS_COMPLETED = 'completed';
@@ -81,10 +82,10 @@ class SalesOrder extends Model
             self::STATUS_INVOICE => 'Invoice',
             self::STATUS_DOWN_PAYMENT => 'Down Payment',
             self::STATUS_FULL_PAYMENT => 'Full Payment',
-            self::STATUS_PACKING => 'Packing',
+            self::STATUS_PREPARETION => 'Preparetion',
+            self::STATUS_PACKING => 'Packing',  
             self::STATUS_ON_SHIPMENT => 'On Shipment',
             self::STATUS_COMPLETED => 'Completed/Delivered',
-            self::STATUS_CANCELED => 'Canceled',
         ];
     }
 
@@ -612,4 +613,21 @@ public function getWilayahDataAttribute()
 {
     return $this->belongsTo(Penawaran::class, 'no_penawaran', 'no_penawaran');
 }
+ public function itemRequest()
+    {
+        // Sesuaikan foreign key dengan struktur tabel item_requests Anda
+        return $this->hasOne(ItemRequest::class, 'nomor_ref_so', 'nomor_so');
+        
+        // ATAU jika menggunakan nomor_so sebagai foreign key:
+        // return $this->hasOne(ItemRequest::class, 'nomor_so', 'nomor_so');
+    }
+      public function trackings()
+    {
+        return $this->hasMany(SalesOrderTracking::class);
+    }
+    
+    public function latestTracking()
+    {
+        return $this->hasOne(SalesOrderTracking::class)->latest();
+    }
 }

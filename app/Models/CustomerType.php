@@ -18,6 +18,7 @@ class CustomerType extends Model
         'category',
         'name',
         'description',
+        'kelompok'
     ];
     public function customers()
     {

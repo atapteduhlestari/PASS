@@ -581,6 +581,8 @@ public function update(Request $request, string $slug)
         $penawaran->kode_wilayah_id = $request->kode_wilayah_id; 
         $penawaran->user_update = auth()->user()->id ?? 'System';
         $penawaran->tgl_update = now()->format('Y-m-d');
+        $penawaran->updated_at = now();
+        
 
         $penawaran->save();
 
@@ -1261,6 +1263,7 @@ public function storeRevisi(Request $request)
         $penawaran->tgl_create = $request->tanggal_create ?? now()->format('Y-m-d');
         $penawaran->user_update = auth()->id();
         $penawaran->tgl_update = now()->format('Y-m-d');
+        $penawaran->created_at = now();
         
         Log::info('Data penawaran sebelum save:', [
             'no_penawaran' => $penawaran->no_penawaran,

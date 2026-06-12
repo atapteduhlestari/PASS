@@ -19,6 +19,8 @@ use App\Models\MstPipelineDoc;
 use App\Models\MstBciStatus;
 use App\Models\SbuKoordinator;
 use App\Models\ProjectRegisterStackholder;
+use App\Models\ProjectRegisterShRequest;
+use App\Models\ProjectRegisterRequest;
 use App\Models\ProjectRegisterDocument;
 use Illuminate\Support\Facades\Storage; // <-- TAMBAHKAN INI
 use Illuminate\Support\Facades\Auth;
@@ -275,13 +277,24 @@ public function store(Request $request)
             'estimate_const_start' => $request->estimate_const_start,
             'estimate_const_end' => $request->estimate_const_end,
             'luas_proyek' => $request->luas_proyek,
-            'collaboration' => $collaboration, // <-- PAKAI HASIL HITUNG
+            'collaboration' => $request->collaboration, // <-- PAKAI HASIL HITUNG
              'user_date' => Auth::id(), // TAMBAHKAN INI
             'user_update' => Auth::id(),
             'created_at' => now(),
             'updated_at' => now(),
         ];
         
+        if ($request->filled('request_id')) {
+        // Update status request menjadi approved
+        $projectRequest = ProjectRegisterRequest::find($request->request_id);
+        if ($projectRequest) {
+            $projectRequest->update([
+                'status' => 'approved',
+                'updated_at' => now(),
+            ]);
+        }
+        }
+
         \Log::info('Project data to save:', $data);
 
         // 1. Simpan project register
@@ -432,41 +445,38 @@ public function edit(string $slug)
         'stakeholders.customer.customerType',
         'stakeholders.customer.partner.provinsi',
         'stakeholders.customer.partner.kabupaten',
-        'stakeholders.customer.sbuKoordinator'
+        'stakeholders.customer.sbuKoordinator',
+        'bci',      // 🔥 TAMBAHKAN RELASI BCI STAGE
+        'bciStatus'      // 🔥 TAMBAHKAN RELASI BCI STATUS
     ])->where('slug', $slug)->firstOrFail();
     
-    $project = ProjectRegister::with('stakeholders')->where('slug', $slug)->firstOrFail();
-
-// Ambil send_status dari stakeholder pertama
-$firstStakeholder = $project->stakeholders->first();
-$sendStatus = $firstStakeholder ? $firstStakeholder->send_status : null;
-$canDelete = ($sendStatus == 'N');
-    // AMBIL SEMUA WILAYAH (sama seperti create)
+    // Ambil send_status dari stakeholder pertama
+    $firstStakeholder = $project->stakeholders->first();
+    $sendStatus = $firstStakeholder ? $firstStakeholder->send_status : null;
+    $canDelete = ($sendStatus == 'N');
+    
+    // AMBIL SEMUA WILAYAH
     $wilayah = WilayahIndo::orderBy('id')->get();
     
-    // Ambil BCI Stage list
-    $bciStages = MstBci::orderBy('bci_stage', 'asc')->get();
+    // 🔥 AMBIL BCI STAGE LIST (dari tabel mst_bci_stage)
+    $bciStages = MstBci::orderBy('bci_stage', 'asc')->get(); // atau orderBy('id', 'asc')
     
-    // Ambil BCI Status
-    $bciStatuses = MstBciStatus::with('bciStage')
-                    ->orderBy('order', 'asc')
-                    ->get();
+    // 🔥 AMBIL BCI STATUS LIST (dari tabel mst_bci_status)
+    $bciStatuses = MstBciStatus::orderBy('bci_status_name', 'asc')->get();
     
-    // Ambil data jenis dokumen (hanya untuk type_transaksi = 'PR')
+    // Ambil data jenis dokumen
     $documentTypes = MasterTypeDoc::where('type_transaksi', 'PR')
                     ->orderBy('nama', 'asc')
                     ->get();
     
-    // GENERATE PROJECT CODE (opsional, untuk tampilan saja)
+    // GENERATE PROJECT CODE
     try {
         $projectCode = \App\Helpers\ProjectRegHelper::generateProjectCode();
-        \Log::info('Generated Project Code: ' . $projectCode);
     } catch (\Exception $e) {
         $projectCode = 'PR-TEMP-' . date('YmdHis');
-        \Log::error('Error generating project code: ' . $e->getMessage());
     }
     
-    // Data untuk modal customer (sama seperti create)
+    // Data untuk modal customer
     $customers = Customer::with([
         'customerType', 
         'partner.provinsi', 
@@ -475,18 +485,13 @@ $canDelete = ($sendStatus == 'N');
     ])->get();
     
     $customerTypes = CustomerType::orderBy('name')->get();
-    
-    // AMBIL PARTNER DENGAN RELASI PROVINSI DAN KABUPATEN (sama seperti create)
     $partners = Partner::with(['provinsi', 'kabupaten'])->orderBy('nama_perusahaan')->get();
     
-    // ============ SAMA PERSIS DENGAN CREATE ============
-    // SBU dengan wilayah (provinsi) untuk cascading dropdown
+    // SBU dengan wilayah
     $sbuKoordinatorWithWilayah = SbuKoordinator::with('provinsis')->get();
-    
-    // SBU biasa untuk keperluan lain
     $sbuKoordinator = SbuKoordinator::all();
     
-    // ============ MAPPING PROVINSI KE SBU (SAMA PERSIS DENGAN CREATE) ============
+    // Mapping provinsi ke SBU
     $provinsiToSbu = [];
     foreach ($sbuKoordinatorWithWilayah as $sbu) {
         foreach ($sbu->provinsis as $provinsi) {
@@ -501,7 +506,7 @@ $canDelete = ($sendStatus == 'N');
         }
     }
     
-    // ============ DATA PRODUCTS UNTUK TOM SELECT ============
+    // Data products
     $products = Product::with(['unitData', 'category'])
         ->orderBy('nama_produk')
         ->get()
@@ -511,13 +516,8 @@ $canDelete = ($sendStatus == 'N');
             return $product;
         });
     
-    // Data kabkota untuk cascading
     $kabkota = WilayahIndo::where('tipe', 'kabkota')->orderBy('nama')->get();
-    
-    // Data provinsi untuk dropdown (sama seperti create)
-    $provinces = WilayahIndo::where('tipe', 'provinsi')
-        ->orderBy('nama')
-        ->get();
+    $provinces = WilayahIndo::where('tipe', 'provinsi')->orderBy('nama')->get();
     
     return view('project_register.edit', compact(
         'project', 
@@ -528,13 +528,13 @@ $canDelete = ($sendStatus == 'N');
         'sbuKoordinatorWithWilayah',
         'sbuKoordinator',
         'projectCode',
-        'bciStages',
-        'bciStatuses',
+        'bciStages',        // 🔥 KIRIM BCI STAGES
+        'bciStatuses',      // 🔥 KIRIM BCI STATUSES
         'documentTypes',
         'products',
-        'provinsiToSbu',  // <-- TAMBAHKAN INI (SAMA SEPERTI CREATE)
-        'kabkota',        // <-- TAMBAHKAN INI
-        'provinces'       // <-- TAMBAHKAN INI
+        'provinsiToSbu',
+        'kabkota',
+        'provinces'
     ));
 }
     /**
@@ -1540,5 +1540,179 @@ public function filter(Request $request)
     
     return response()->json($projects);
 }
+public function storeRequest(Request $request)
+{
+    try {
+        $validated = $request->validate([
+            'projectreg_name' => 'required|string|max:255',
+            'kode_wilayah_id' => 'nullable|exists:wilayah_indo,id',
+            'alamat_proyek' => 'nullable|string',
+            'projectreg_type' => 'nullable|string|max:50',
+            'luas_proyek' => 'nullable|numeric',
+            'estimate_value' => 'nullable|string',
+            'estimate_const_start' => 'nullable|date',
+            'estimate_const_end' => 'nullable|date',
+            'notes' => 'nullable|string',
+            'stakeholder_customers' => 'nullable|array', // customer ids
+            'stakeholder_customers.*' => 'exists:customers,id',
+            'stakeholders' => 'nullable|array', // manual stakeholders
+            'stakeholders.*.nama_perusahaan' => 'nullable|string|max:255',
+            'stakeholders.*.type' => 'nullable|string|max:50',
+            'stakeholders.*.email' => 'nullable|email|max:255',
+            'stakeholders.*.alamat' => 'nullable|string',
+        ]);
+        
+        // Clean estimate value (remove dots from currency)
+        $estimateValue = $request->estimate_value ? str_replace('.', '', $request->estimate_value) : null;
+        
+        $user = auth()->user();
+        $partner = $user->partner;
+        
+        // Cek partner
+        if (!$partner) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Partner tidak ditemukan. Silakan hubungi admin.'
+            ], 400);
+        }
+        
+        // Simpan request ke tabel projectreg_request
+        $projectRegRequest = ProjectRegisterRequest::create([
+            'projectreg_name' => $validated['projectreg_name'],
+            'kode_wilayah_id' => $validated['kode_wilayah_id'],
+            'alamat_proyek' => $validated['alamat_proyek'],
+            'projectreg_type' => $validated['projectreg_type'],
+            'luas_proyek' => $validated['luas_proyek'],
+            'estimate_value' => $estimateValue,
+            'estimate_const_start' => $validated['estimate_const_start'],
+            'estimate_const_end' => $validated['estimate_const_end'],
+            'partner_id' => $partner->id,
+            'sbu_id' => $partner->sbu_koordinator_id,
+            'notes' => $validated['notes'],
+            'status' => 'pending',
+        ]);
+        
+       if ($request->has('stakeholder_customers') && !empty($request->stakeholder_customers)) {
+    $customers = Customer::with('customerType')->whereIn('id', $request->stakeholder_customers)->get();
+    
+    foreach ($customers as $customer) {
+        // Ambil type dari customer type (kelompok)
+        $customerType = $customer->customerType->kelompok ?? 'other';
+        
+        ProjectRegisterShRequest::create([
+            'projectreg_request_id' => $projectRegRequest->id,
+            'nama_perusahaan' => $customer->company_name ?? $customer->customer_name,
+            'type' => strtolower($customerType), // owner, kontraktor, arsitek, dll
+            'email' => $customer->email,
+            'alamat' => $customer->address,
+        ]);
+    }
+}
+        
+        // 2. SIMPAN STAKEHOLDER MANUAL (owner, arsitek, kontraktor, dll)
+        if ($request->has('stakeholders') && is_array($request->stakeholders)) {
+            foreach ($request->stakeholders as $stakeholder) {
+                // Hanya simpan jika ada nama_perusahaan
+                if (!empty($stakeholder['nama_perusahaan'])) {
+                    ProjectRegisterShRequest::create([
+                        'projectreg_request_id' => $projectRegRequest->id,
+                        'nama_perusahaan' => $stakeholder['nama_perusahaan'],
+                        'type' => $stakeholder['type'] ?? 'other',
+                        'email' => $stakeholder['email'] ?? null,
+                        'alamat' => $stakeholder['alamat'] ?? null,
+                    ]);
+                }
+            }
+        }
+        
+        // Cek apakah minimal ada 1 stakeholder
+        $stakeholderCount = ProjectRegisterShRequest::where('projectreg_request_id', $projectRegRequest->id)->count();
+        
+        if ($stakeholderCount == 0) {
+            // Hapus request jika tidak ada stakeholder
+            $projectRegRequest->delete();
+            return response()->json([
+                'success' => false,
+                'message' => 'Minimal harus memilih 1 stakeholder (customer atau manual)'
+            ], 400);
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Request project register berhasil dikirim. Mohon tunggu persetujuan admin.'
+        ]);
+        
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Validasi gagal',
+            'errors' => $e->errors()
+        ], 422);
+    } catch (\Exception $e) {
+        \Log::error('Store request error: ' . $e->getMessage());
+        \Log::error($e->getTraceAsString());
+        
+        return response()->json([
+            'success' => false,
+            'message' => 'Gagal mengirim request: ' . $e->getMessage()
+        ], 500);
+    }
+}
+public function createFromRequest($requestId)
+{
+    // Ambil data request berdasarkan ID
+    $requestData = ProjectRegisterRequest::with(['stakeholders', 'partner'])->findOrFail($requestId);
+    
+    // Ambil semua wilayah
+    $wilayah = WilayahIndo::orderBy('id')->get();
+    
+    $customers = Customer::with(['customerType', 'partner.provinsi', 'partner.kabupaten', 'sbuKoordinator'])
+                    ->get();
 
+    $customerTypes = CustomerType::orderBy('name')->get();
+    $sbuKoordinator = SbuKoordinator::all();
+    $sbuKoordinatorWithWilayah = SbuKoordinator::with('provinsis')->get();
+    $documentTypes = MasterTypeDoc::where('type_transaksi', 'PR')->orderBy('nama', 'asc')->get();
+
+    // Ambil data BCI
+    $bciStages = MstBci::orderBy('bci_stage', 'asc')->get();
+    $bciStatuses = MstBciStatus::with('bciStage')->orderBy('order', 'asc')->get();
+
+    $products = Product::orderBy('nama_produk')->get(['nama_produk', 'id']);
+
+    // BUAT MAPPING PROVINSI KE SBU
+    $provinsiToSbu = [];
+    foreach ($sbuKoordinatorWithWilayah as $sbu) {
+        foreach ($sbu->provinsis as $provinsi) {
+            $provinsiToSbu[$provinsi->id] = [
+                'sbu_id' => $sbu->id,
+                'sbu_nama' => $sbu->nama_sbu
+            ];
+        }
+    }
+    
+    try {
+        $projectCode = \App\Helpers\ProjectRegHelper::generateProjectCode();
+    } catch (\Exception $e) {
+        $projectCode = 'PR-TEMP-' . date('YmdHis');
+    }
+
+    $partners = Partner::with(['provinsi', 'kabupaten'])->orderBy('nama_perusahaan')->get();
+
+    return view('project_register.createFromRequest', compact(
+        'requestData',  // 🔥 WAJIB DIKIRIM!
+        'wilayah',
+        'customers',
+        'customerTypes',
+        'partners',
+        'sbuKoordinatorWithWilayah',
+        'sbuKoordinator',
+        'projectCode',
+        'documentTypes',
+        'bciStages',
+        'bciStatuses',
+        'products',
+        'provinsiToSbu'
+    ));
+}
 }

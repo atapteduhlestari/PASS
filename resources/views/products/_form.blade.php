@@ -51,6 +51,50 @@ table, tbody, tr, td {
     background-color: #f3f4f6;
 }
 </style>
+<style>
+    .category-checkbox-group {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 8px;
+        max-height: 200px;
+        overflow-y: auto;
+        padding: 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background-color: #f8fafc;
+    }
+    
+    .category-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        background-color: white;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+        transition: all 0.2s;
+    }
+    
+    .category-checkbox:hover {
+        border-color: #3b82f6;
+        background-color: #eff6ff;
+    }
+    
+    .category-checkbox input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        accent-color: #3b82f6;
+    }
+    
+    .category-checkbox label {
+        cursor: pointer;
+        font-size: 13px;
+        color: #1e293b;
+        font-weight: normal;
+    }
+</style>
+
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
     {{-- =================== KOLOM KIRI =================== --}}
@@ -73,22 +117,23 @@ table, tbody, tr, td {
     </div>
 </div>
 
-        {{-- Kategori --}}
-        <div>
-            <label class="block text-gray-700 font-medium mb-2">Kategori</label>
-            <select name="kategori_id"
-                class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white appearance-none"
-                style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27currentColor%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e'); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 1.25rem; padding-right: 2.5rem;"
-                required>
-                <option value="">-- Pilih Kategori --</option>
-                @foreach ($categories as $cat)
-                    <option value="{{ $cat->id }}"
-                        {{ old('kategori_id', $product->kategori_id ?? '') == $cat->id ? 'selected' : '' }}>
-                        {{ $cat->category_name ?? ($cat->name ?? $cat->id) }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
+     <div class="mb-4">
+    <label class="block text-sm font-medium text-gray-700 mb-2">
+        Kategori (bisa pilih lebih dari satu)
+    </label>
+    <div class="category-checkbox-group">
+        @foreach($categories as $category)
+            <div class="category-checkbox">
+                <input type="checkbox" 
+                       name="category_ids[]" 
+                       value="{{ $category->id }}"
+                       id="cat_{{ $category->id }}"
+                       {{ isset($product) && $product->categories->contains($category->id) ? 'checked' : '' }}>
+                <label for="cat_{{ $category->id }}">{{ $category->category_name }}</label>
+            </div>
+        @endforeach
+    </div>
+</div>
 
         {{-- Jenis Barang --}}
         <div>

@@ -76,8 +76,8 @@ class OrderSalesTrackingController extends Controller
             'partners.kode_partner',
             'partners.nama_perusahaan as nama_partner',
             'sbu_koordinators.nama_sbu'
-        );
-    
+        )
+    ->distinct();
     // ========== FILTER PARTNER ==========
     if ($request->filled('partner_id')) {
         $query->where('partners.id', $request->partner_id);
@@ -164,6 +164,7 @@ $data = collect($salesOrders->items())->map(function($so) {
     
     return [
         'id' => $so->id,
+            'slug' => $so->slug,  
         'kode_partner' => $so->kode_partner ?? '-',
         'nama_partner' => $so->nama_partner ?? '-',
         'nama_sbu' => $so->nama_sbu ?? '-',
@@ -557,4 +558,91 @@ $exportData[] = [
         
         return $labels[$status] ?? $status;
     }
+
+public function getDetail($slug)
+{
+    try {
+        $salesOrder = SalesOrder::where('slug', $slug)->firstOrFail();
+        
+        // Load trackings dan photos
+        $salesOrder->load([
+            'trackings' => function($q) {
+                $q->orderBy('created_at', 'desc');
+            },
+            'trackings.photos'
+        ]);
+        
+        // Cari partner dari penawaran (sama seperti di getData)
+        $namaPartner = '-';
+        $namaSbu = '-';
+        $waNumber = null; // Tambahkan variabel untuk nomor WA
+        
+        if ($salesOrder->no_penawaran) {
+            $penawaran = Penawaran::where('no_penawaran', $salesOrder->no_penawaran)
+                ->with('partner.sbuKoordinator')
+                ->first();
+            
+            if ($penawaran && $penawaran->partner) {
+                $namaPartner = $penawaran->partner->nama_perusahaan ?? '-';
+                if ($penawaran->partner->sbuKoordinator) {
+                    $namaSbu = $penawaran->partner->sbuKoordinator->nama_sbu ?? '-';
+                }
+                
+                // Ambil nomor WA dari partner
+                $partner = $penawaran->partner;
+                $waNumber = $partner->phone ?? $partner->no_wa ?? $partner->no_hp ?? null;
+                
+                // Format nomor WA
+                if ($waNumber) {
+                    $waNumber = preg_replace('/[^0-9]/', '', $waNumber);
+                    if (substr($waNumber, 0, 1) === '0') {
+                        $waNumber = '62' . substr($waNumber, 1);
+                    } elseif (substr($waNumber, 0, 1) === '8') {
+                        $waNumber = '62' . $waNumber;
+                    }
+                }
+            }
+        }
+        
+        // Kumpulkan foto per tracking
+        $photos = [];
+        foreach ($salesOrder->trackings as $tracking) {
+            $photos[$tracking->id] = $tracking->photos;
+        }
+        
+        return response()->json([
+            'sales_order' => [
+                'id' => $salesOrder->id,
+                'slug' => $salesOrder->slug,
+                'nomor_so' => $salesOrder->nomor_so,
+                'status' => $salesOrder->status,
+                'nama_partner' => $namaPartner,
+                'nama_sbu' => $namaSbu,
+                'nama_proyek' => $salesOrder->nama_proyek,
+                'tanggal_so' => $salesOrder->tanggal_so,
+                'nomor_resi' => $salesOrder->nomor_resi,
+                'jasa_pengiriman' => $salesOrder->jasa_pengiriman,
+                'nomor_bpb' => $salesOrder->nomor_bpb,
+                'wa_number' => $waNumber, // Tambahkan ini
+                'no_penawaran' => $salesOrder->no_penawaran, // Tambahkan ini juga
+            ],
+            'trackings' => $salesOrder->trackings->map(function($tracking) {
+                return [
+                    'id' => $tracking->id,
+                    'status_so' => $tracking->status_so,
+                    'keterangan' => $tracking->keterangan,
+                    'rencana_tanggal_kirim' => $tracking->rencana_tanggal_kirim,
+                    'created_at' => $tracking->created_at,
+                ];
+            }),
+            'photos' => $photos
+        ]);
+        
+    } catch (\Exception $e) {
+        \Log::error('Error in getDetail: ' . $e->getMessage());
+        return response()->json([
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
 }

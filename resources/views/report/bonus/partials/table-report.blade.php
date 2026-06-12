@@ -96,15 +96,15 @@
             <tfoot class="bg-gray-50">
                 <tr>
                     <td colspan="4" class="px-6 py-4 text-right text-sm font-semibold text-gray-900">TOTAL:</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($reportData['summary']['total_price_list'], 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($reportData['summary']['total_subtotal'], 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($reportData['summary']['total_setelah_diskon'] - $reportData['summary']['total_subtotal'], 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($reportData['summary']['total_setelah_diskon'], 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($reportData['summary']['total_ppn'], 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($reportData['summary']['total_grand_total'], 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">Rp {{ number_format($reportData['summary']['total_hpp'], 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-green-600">Rp {{ number_format($reportData['summary']['total_gp'], 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 text-right text-sm font-semibold text-purple-600">Rp {{ number_format($reportData['summary']['total_bonus'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">{{ number_format($reportData['summary']['total_price_list'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">{{ number_format($reportData['summary']['total_subtotal'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">{{ number_format($reportData['summary']['total_setelah_diskon'] - $reportData['summary']['total_subtotal'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">{{ number_format($reportData['summary']['total_setelah_diskon'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">{{ number_format($reportData['summary']['total_ppn'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">{{ number_format($reportData['summary']['total_grand_total'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900">{{ number_format($reportData['summary']['total_hpp'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-green-600">{{ number_format($reportData['summary']['total_gp'], 0, ',', '.') }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-semibold text-purple-600">{{ number_format($reportData['summary']['total_bonus'], 0, ',', '.') }}</td>
                     <td colspan="2"></td>
                 </tr>
             </tfoot>

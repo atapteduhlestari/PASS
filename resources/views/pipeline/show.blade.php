@@ -1193,15 +1193,15 @@ body.locked {
                 </div>
                 <div class="sum-row">
                     <span class="sum-label">Total Setelah Diskon</span>
-                    <span>Rp {{ number_format($pipeline->total_setelah_diskon ?? 0, 0, ',', '.') }}</span>
+                    <span>Rp {{ number_format($pipeline->subtotal - $pipeline->diskon ?? 0, 0, ',', '.') }}</span>
                 </div>
                 <div class="sum-row">
                     <span class="sum-label">PPN (11%)</span>
-                    <span>Rp {{ number_format($pipeline->ppn_persen ?? 0, 0, ',', '.') }}</span>
+                    <span>Rp {{ number_format(($pipeline->subtotal - $pipeline->diskon) * 11/ 100 ?? 0, 0, ',', '.') }}</span>
                 </div>
                 <div class="sum-row total-row">
                     <span class="sum-label">Grand Total</span>
-                    <span>Rp {{ number_format($pipeline->jumlah ?? 0, 0, ',', '.') }}</span>
+                    <span>Rp {{ number_format(($pipeline->subtotal - $pipeline->diskon)*11/100 + ($pipeline->subtotal - $pipeline->diskon) ?? 0, 0, ',', '.') }}</span>
                 </div>
             @endif
         </div>

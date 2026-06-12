@@ -447,7 +447,7 @@
             <div style="flex: 1; border: 1px solid #000; padding: 10px; min-height: 85px;">
                 <div style="font-weight: bold; margin-bottom: 5px;">Pemesan</div>
                 <div>
-                    {{ $salesOrder->pemesan }}<br>
+                    {{ $salesOrder->customer->customer_name }}<br>
                     @if($salesOrder->npwp)
                     NPWP : {{ $salesOrder->npwp }}<br>
                     @endif
@@ -485,6 +485,29 @@
                     <div>: <strong>{{ $salesOrder->syarat_pembayaran }}</strong></div>
                 </div>
                 @endif
+                @php
+    // Ambil yang PERTAMA KALI dibuat (oldest)
+    $firstTracking = \App\Models\SalesOrderTracking::where('sales_order_id', $salesOrder->id)
+                        ->whereNotNull('rencana_tanggal_kirim')
+                        ->orderBy('created_at', 'asc')
+                        ->first();
+    
+    // Atau ambil yang TERBARU (latest)
+    $latestTracking = \App\Models\SalesOrderTracking::where('sales_order_id', $salesOrder->id)
+                        ->whereNotNull('rencana_tanggal_kirim')
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+@endphp
+
+<div style="display: flex; margin-bottom: 4px;">
+    <div style="width: 140px; font-weight: bold;">Rencana Tanggal Kirim :</div>
+        @if($firstTracking && $firstTracking->rencana_tanggal_kirim)
+            {{ \Carbon\Carbon::parse($firstTracking->rencana_tanggal_kirim)->format('d/m/Y') }}
+        @else
+            -
+        @endif
+</div>
+
             </div>
         </div>
 
@@ -561,11 +584,11 @@
                     <div class="total-label">Diskon</div>
                     <div class="total-value">Rp {{ number_format($salesOrder->diskon, 0, ',', '.') }}</div>
                 </div>
-                @endif
                 <div class="total-row">
                     <div class="total-label">Total Setelah Diskon</div>
                     <div class="total-value">Rp {{ number_format($salesOrder->total_setelah_diskon, 0, ',', '.') }}</div>
                 </div>
+                @endif
                 <div class="total-row">
                     <div class="total-label">PPN {{ $salesOrder->ppn_persen }}%</div>
                     <div class="total-value">Rp {{ number_format($salesOrder->ppn, 0, ',', '.') }}</div>
@@ -637,7 +660,9 @@
 
         <!-- Notes -->
         <div class="notes">
-            <strong>Note: * Sales Order bukan bukti pembayaran yang sah</strong><br>
+            <strong>Note:</strong><br>
+            <strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;* Sales Order bukan bukti penerimaan uang</strong><br>
+            <strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;* Sales Order berlaku untuk 7 Hari</strong><br>
             <strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;* Sales Order tidak dapat dibatalkan</strong><br>
             <strong>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;* Barang dapat dikirim setelah pembayaran lunas</strong>
         </div>

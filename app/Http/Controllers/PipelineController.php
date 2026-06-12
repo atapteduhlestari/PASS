@@ -46,6 +46,8 @@ public function index(Request $request)
     $user = auth()->user();
     $isAdminPusat = $user->hasRole('admin_pusat');
     $isSbu = $user->hasRole('sbu_koordinator');
+
+   
     
     // Query dasar
     $query = MstPipeline::with(['customer','wilayah', 'projectRegister']);
@@ -54,6 +56,8 @@ public function index(Request $request)
     if ($isAdminPusat) {
         // Admin pusat: lihat semua pipeline
         // Tidak ada filter tambahan
+        $customers = Customer::orderBy('customer_name')->get();
+
         
     } elseif ($isSbu) {
         // SBU: lihat pipeline milik partner yang berada di bawah naungan SBU ini
@@ -66,6 +70,10 @@ public function index(Request $request)
         
         if (!empty($partnerIds)) {
             $query->whereIn('partner_id', $partnerIds);
+
+               $customers = Customer::where('partner_id', $partnerIds)
+        ->orderBy('customer_name')
+        ->get();
         } else {
             // Jika tidak ada partner, tampilkan data kosong
             $query->whereRaw('1 = 0');
@@ -75,6 +83,10 @@ public function index(Request $request)
         // Partner biasa: lihat pipeline miliknya sendiri
         $partnerId = $user->partner_id ?? $user->id;
         $query->where('partner_id', $partnerId);
+
+          $customers = Customer::where('partner_id', $partnerId)
+        ->orderBy('customer_name')
+        ->get();
     }
     
     // Filter search - untuk semua user
@@ -169,7 +181,7 @@ public function index(Request $request)
      $stages = MstPipelineStage::active()->orderByPercent()->get();
     $pfs = MstPipelinePF::active()->orderByPercent()->get();
     
-    return view('pipeline.index', compact('pipelines', 'wilayah', 'sbus', 'partners', 'isAdminPusat', 'isSbu', 'stages', 'pfs'));
+    return view('pipeline.index', compact('pipelines', 'wilayah', 'sbus', 'partners', 'isAdminPusat', 'isSbu', 'stages', 'pfs','customers'));
 }
     /**
      * Show the form for creating a new pipeline.
@@ -3469,7 +3481,7 @@ public function storeActivityAjax(Request $request)
             'stage' => 'nullable|exists:mst_pipeline_stage,id',
             'pf' => 'nullable|exists:mst_pipeline_pf,id',
             'user_activity' => 'nullable|string',
-             'due_date' => 'nullable|date',
+            'due_date' => 'nullable|date',
         ]);
         
         // Ambil partner_id dari pipeline
@@ -3479,13 +3491,21 @@ public function storeActivityAjax(Request $request)
         
         $activity = MstPipelineAct::create($validated);
 
+        // ============ AMBIL NAMA STAGE DARI ID ============
+        $stageName = null;
+        if ($request->filled('stage')) {
+            $stageData = MstPipelineStage::find($request->stage);
+            $stageName = $stageData ? strtolower($stageData->stage_name) : null;
+        }
+        
         // ============ UPDATE PIPELINE STATUS, STAGE, DAN PF ============
         $updateData = [];
         
-        // Update pipeline_status berdasarkan stage
-        if ($request->filled('stage')) {
-            $newPipelineStatus = $this->getPipelineStatusFromStage($request->stage);
-            $updateData['pipeline_status'] = $newPipelineStatus;
+        // Update pipeline_status berdasarkan stage name (win/lose)
+        if ($stageName === 'win') {
+            $updateData['pipeline_status'] = 'win';
+        } elseif ($stageName === 'lose') {
+            $updateData['pipeline_status'] = 'lose';
         }
         
         // Update pipeline_stage (field baru)
@@ -3497,18 +3517,17 @@ public function storeActivityAjax(Request $request)
         if ($request->filled('pf')) {
             $updateData['pipeline_pf'] = $request->pf;
         }
-         if ($request->filled('due_date')) {
+        
+        if ($request->filled('due_date')) {
             $updateData['due_date_proyek'] = $request->due_date;
         }
 
-         // ============ UPDATE USER_UPDATE ============
-        $updateData['user_update'] = Auth::id();  // <-- TAMBAHKAN INI
+        // ============ UPDATE USER_UPDATE ============
+        $updateData['user_update'] = Auth::id();
         $updateData['update_at'] = now();
         
         // Jika ada data yang perlu diupdate
         if (!empty($updateData)) {
-            $updateData['update_at'] = now();
-            
             // Update semua pipeline dengan projectreg_id yang sama (kolaborasi)
             if ($pipeline->projectreg_id) {
                 // Update semua pipeline dalam proyek kolaborasi
@@ -5575,7 +5594,7 @@ public function updateActivity(Request $request, $id)
             'type_visit' => 'required|string',
             'subject' => 'required|string|max:255',
             'result' => 'nullable|string',
-            'stage' => 'nullable|string',
+            'stage' => 'nullable|exists:mst_pipeline_stage,id',
             'pf' => 'nullable|string',
         ]);
         
@@ -5589,13 +5608,43 @@ public function updateActivity(Request $request, $id)
             'user_activity' => Auth::user()->name . ' (edited)',
         ]);
         
-        // Update due_date di pipeline jika ada
-        if ($request->has('due_date') && $request->due_date) {
-            $pipeline = MstPipeline::find($activity->pipeline_id);
-            if ($pipeline) {
-                $pipeline->update(['due_date_proyek' => $request->due_date]);
-                $pipeline->update(['pipeline_pf' => $request->pf]);
-                $pipeline->update(['pipeline_stage' => $request->stage]);
+        // Update pipeline jika ada
+        $pipeline = MstPipeline::find($activity->pipeline_id);
+        if ($pipeline) {
+            $updateData = [];
+            
+            // Update due_date jika ada
+            if ($request->has('due_date') && $request->due_date) {
+                $updateData['due_date_proyek'] = $request->due_date;
+            }
+            
+            // Update pf
+            if ($request->has('pf')) {
+                $updateData['pipeline_pf'] = $request->pf;
+            }
+            
+            // Update stage dan cek apakah win/lose untuk update pipeline_status
+            if ($request->has('stage') && $request->stage) {
+                $updateData['pipeline_stage'] = $request->stage;
+                
+                // Ambil nama stage dari ID stage yang dipilih
+                $stageModel = \App\Models\MstPipelineStage::find($request->stage);
+                if ($stageModel) {
+                    $stageName = strtolower(trim($stageModel->stage_name));
+                    
+                    // Jika stage_name = 'lose', update pipeline_status menjadi 'lose'
+                    if ($stageName === 'lose') {
+                        $updateData['pipeline_status'] = 'lose';
+                    }
+                    // Jika stage_name = 'win', update pipeline_status menjadi 'win'
+                    elseif ($stageName === 'win') {
+                        $updateData['pipeline_status'] = 'win';
+                    }
+                }
+            }
+            
+            if (!empty($updateData)) {
+                $pipeline->update($updateData);
             }
         }
         

@@ -797,7 +797,7 @@
             <div>
                 <label class="form-label">BCI ID (Manual)</label>
                 <input type="text" 
-                       name="bci_id_manual" 
+                       name="bci_id" 
                        id="bci_id_manual"
                        value="{{ old('bci_id_manual', $project->bci_id_manual) }}"
                        class="form-control @error('bci_id_manual') error @enderror"
@@ -810,22 +810,19 @@
             {{-- BCI Stage dari database --}}
             <div>
                 <label class="form-label">BCI Stage <span class="text-red-500">*</span></label>
-                <select name="bci_id" 
-                        id="bci_id"
-                        class="form-select @error('bci_id') error @enderror"
-                        required>
+                <select name="bci_stage" 
+                        id="bci_stage_id"
+                        class="form-select @error('bci_stage_id') error @enderror"
+                        >
                     <option value="">-- Pilih BCI Stage --</option>
-                    @foreach($bciStages ?? [] as $bci)
-                        <option value="{{ $bci->id }}" 
-                                data-stage="{{ $bci->bci_stage }}"
-                                data-status="{{ $bci->bci_status }}"
-                                data-warna="{{ $bci->warna ?? '#3b82f6' }}"
-                                {{ old('bci_id', $project->bci_id) == $bci->id ? 'selected' : '' }}>
-                            {{ $bci->bci_stage }}% - {{ $bci->bci_status }}
+                    @foreach($bciStages ?? [] as $bciStage)
+                        <option value="{{ $bciStage->id }}" 
+                                {{ old('bci_stage_id', $project->bci_stage_id) == $bciStage->id ? 'selected' : '' }}>
+                            {{ $bciStage->stage_code }} - {{ $bciStage->bci_status }} ({{ $bciStage->bci_stage ?? '' }}%)
                         </option>
                     @endforeach
                 </select>
-                @error('bci_id')
+                @error('bci_stage_id')
                     <p class="invalid-feedback">{{ $message }}</p>
                 @enderror
             </div>
@@ -833,18 +830,17 @@
             {{-- BCI Status (Dropdown) --}}
             <div>
                 <label class="form-label">BCI Status <span class="text-red-500">*</span></label>
-                <select name="bci_status_id" 
+                <select name="bci_status" 
                         id="bci_status_id" 
                         class="form-select @error('bci_status_id') error @enderror"
-                        required>
+                      >
                     <option value="">-- Pilih BCI Stage Terlebih Dahulu --</option>
-                    @if(old('bci_id', $project->bci_id))
-                        @foreach($bciStatuses->where('bci_stage_id', old('bci_id', $project->bci_id)) as $status)
-                            <option value="{{ $status->id }}" {{ old('bci_status_id', $project->bci_status_id) == $status->id ? 'selected' : '' }}>
-                                {{ $status->bci_status_name }}
-                            </option>
-                        @endforeach
-                    @endif
+                    @foreach($bciStatuses->where('bci_stage_id', old('bci_stage_id', $project->bci_stage_id)) as $status)
+                        <option value="{{ $status->id }}" 
+                            {{ old('bci_status_id', $project->bci_status_id) == $status->id ? 'selected' : '' }}>
+                            {{ $status->bci_status_name }}
+                        </option>
+                    @endforeach
                 </select>
                 @error('bci_status_id')
                     <p class="invalid-feedback">{{ $message }}</p>
@@ -1587,6 +1583,12 @@
                             <input type="text" name="customer_name" id="customer_name" class="form-control" placeholder="Masukkan nama customer" required>
                         </div>
 
+                          <div>
+                            <label class="form-label">Tanggal Lahir </label>
+                            <input type="date" name="tgl_lahir" id="tgl_lahir" class="form-control">
+                        </div>
+
+
                         {{-- Tipe Customer --}}
                         <div>
                             <label class="form-label">Tipe Customer <span class="text-red-500">*</span></label>
@@ -2119,6 +2121,7 @@ function resetAddCustomerFormErrors() {
     // Ambil semua nilai form
     const companyName = document.getElementById('company_name').value.trim();
     const customerName = document.getElementById('customer_name').value.trim();
+        const tglLahir = document.getElementById('tgl_lahir').value.trim();
     const customerType = document.getElementById('customer_type_id').value;
     const address = document.getElementById('address').value.trim();
     const provinceId = document.getElementById('province_id').value;

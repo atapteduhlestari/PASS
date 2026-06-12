@@ -92,16 +92,29 @@
 
                     <form method="GET" action="{{ route($isAdmin ? 'admin.customers.index' : ($isSbu ? 'sbu.customers.index' : 'partnership.customers.index')) }}" id="filterForm" class="p-3 sm:p-5 space-y-3 sm:space-y-4">
                         
-                        {{-- Search --}}
-                        <div>
-                            <label class="block text-xs font-semibold text-white/80 uppercase tracking-wide mb-1 sm:mb-1.5">
-                                🔍 Pencarian
-                            </label>
-                            <input type="text" 
-                                   name="search" 
-                                   value="{{ request('search') }}"
-                                   placeholder="Cari nama customer, email, no telepon..."
-                                   class="w-full px-3 sm:px-4 py-1.5 sm:py-2.5 bg-white/95 backdrop-blur border border-white/30 rounded-lg sm:rounded-xl text-xs sm:text-sm text-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-white focus:border-white transition-all">
+                        {{-- Search dan Tanggal Lahir dalam satu baris untuk desktop --}}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-white/80 uppercase tracking-wide mb-1 sm:mb-1.5">
+                                    🔍 Pencarian
+                                </label>
+                                <input type="text" 
+                                       name="search" 
+                                       value="{{ request('search') }}"
+                                       placeholder="Cari nama customer, email, no telepon..."
+                                       class="w-full px-3 sm:px-4 py-1.5 sm:py-2.5 bg-white/95 backdrop-blur border border-white/30 rounded-lg sm:rounded-xl text-xs sm:text-sm text-gray-800 placeholder-gray-400 focus:ring-2 focus:ring-white focus:border-white transition-all">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-xs font-semibold text-white/80 uppercase tracking-wide mb-1 sm:mb-1.5">
+                                    🎂 Tanggal Lahir
+                                </label>
+                                <input type="date" 
+                                       name="tanggal_lahir" 
+                                       value="{{ request('tanggal_lahir') }}"
+                                       placeholder="Pilih tanggal lahir"
+                                       class="w-full px-3 sm:px-4 py-1.5 sm:py-2.5 bg-white/95 backdrop-blur border border-white/30 rounded-lg sm:rounded-xl text-xs sm:text-sm text-gray-800 focus:ring-2 focus:ring-white focus:border-white transition-all">
+                            </div>
                         </div>
 
                         {{-- Filter untuk Admin Pusat --}}
@@ -227,16 +240,24 @@
 
                 {{-- Active Filters Badge --}}
                 @php
-                    $hasFilters = request()->anyFilled(['search', 'sbu_id', 'provinsi_id', 'kabupaten_id', 'partner_id']);
+                    $hasFilters = request()->anyFilled(['search', 'sbu_id', 'provinsi_id', 'kabupaten_id', 'partner_id', 'tanggal_lahir']);
                 @endphp
 
                 @if($hasFilters)
                     <div class="mb-4 sm:mb-5 p-2 sm:p-3 bg-blue-50 border border-blue-200 rounded-lg sm:rounded-xl flex flex-col sm:flex-row items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 text-xs sm:text-sm text-blue-700">
+                        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-blue-700">
                             <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
-                            <span>Filter aktif diterapkan</span>
+                            <span>Filter aktif diterapkan:</span>
+                            @if(request('search'))
+                                <span class="bg-blue-100 px-2 py-0.5 rounded">Pencarian: {{ request('search') }}</span>
+                            @endif
+                            @if(request('tanggal_lahir'))
+                                <span class="bg-blue-100 px-2 py-0.5 rounded">
+                                    Tanggal lahir: {{ \Carbon\Carbon::parse(request('tanggal_lahir'))->format('d/m/Y') }}
+                                </span>
+                            @endif
                         </div>
                         <a href="{{ route($isAdmin ? 'admin.customers.index' : ($isSbu ? 'sbu.customers.index' : 'partnership.customers.index')) }}" 
                            class="text-xs sm:text-sm text-blue-600 hover:text-blue-800 font-medium">
@@ -312,6 +333,12 @@
                                 </div>
                             </div>
                             
+                            @if($customer->tanggal_lahir)
+                                <div class="text-xs text-gray-600 mb-1">
+                                    <span class="text-gray-500">Tanggal Lahir:</span> {{ \Carbon\Carbon::parse($customer->tanggal_lahir)->format('d/m/Y') }}
+                                </div>
+                            @endif
+                            
                             <div class="text-xs text-gray-600 mb-1">
                                 <span class="text-gray-500">Email:</span> {{ $customer->email ?? '-' }}
                             </div>
@@ -343,6 +370,7 @@
                                 <th class="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Kode</th>
                                 <th class="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Nama Perusahaan</th>
                                 <th class="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Nama PIC</th>
+                                <th class="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Tanggal Lahir</th>
                                 <th class="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Kategori</th>
                                 <th class="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Tipe</th>
                                 <th class="px-3 sm:px-4 py-2 sm:py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
@@ -362,6 +390,9 @@
                                     </td>
                                     <td class="px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-600">
                                         {{ $customer->customer_name ?? '-' }}
+                                    </td>
+                                    <td class="px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-600">
+                                        {{ $customer->tgl_lahir ? \Carbon\Carbon::parse($customer->tanggal_lahir)->format('d/m/Y') : '-' }}
                                     </td>
                                     <td class="px-3 sm:px-4 py-2 sm:py-3">
                                         <span class="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-medium">
@@ -383,7 +414,7 @@
                                         <span class="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-medium">
                                             {{ $customer->partner->nama_perusahaan ?? '-' }}
                                         </span>
-                                     </td>
+                                    </td>
                                     <td class="px-3 sm:px-4 py-2 sm:py-3">
                                         <div class="flex items-center justify-center gap-1.5">
                                             <a href="{{ route($isAdmin ? 'admin.customers.show' : ($isSbu ? 'sbu.customers.show' : 'partnership.customers.show'), $customer) }}" 
@@ -423,7 +454,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="px-3 sm:px-4 py-8 sm:py-12 text-center">
+                                    <td colspan="10" class="px-3 sm:px-4 py-8 sm:py-12 text-center">
                                         <svg class="mx-auto h-10 w-10 sm:h-12 sm:w-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                                         </svg>

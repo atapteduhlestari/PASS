@@ -152,33 +152,40 @@ class ExtraBonusReportService
     /**
      * Get sales data based on user role and filters
      */
-  private function getSalesDataByRole($user, $year, $selectedSbu = null, $selectedPartner = null)
+ private function getSalesDataByRole($user, $year, $selectedSbu = null, $selectedPartner = null)
 {
-    $query = SalesOrder::where('status', SalesOrder::STATUS_COMPLETED)
-        ->whereYear('tanggal_so', $year);
-
+    // 🔥 SUBQUERY: Ambil penawaran terbaru (revisi tertinggi) untuk setiap nomor_penawaran
+    $latestPenawaran = DB::table('penawaran as p1')
+        ->select('p1.no_penawaran', 'p1.partner_id', 'p1.revisi_penawaran')
+        ->leftJoin('penawaran as p2', function($join) {
+            $join->on('p1.no_penawaran', '=', 'p2.no_penawaran')
+                 ->whereRaw('p1.revisi_penawaran < p2.revisi_penawaran');
+        })
+        ->whereNull('p2.no_penawaran')
+        ->select('p1.no_penawaran', 'p1.partner_id');
+    
+    $query = SalesOrder::where('sales_orders.status', SalesOrder::STATUS_COMPLETED)
+        ->whereYear('sales_orders.tanggal_so', $year)
+        ->joinSub($latestPenawaran, 'latest_penawaran', function($join) {
+            $join->on('sales_orders.no_penawaran', '=', 'latest_penawaran.no_penawaran');
+        });
+    
+    // Filter berdasarkan role
     if ($user->isPartner()) {
-        $query->where('user_create', $user->id);
+        $query->where('sales_orders.user_create', $user->id);
+        
     } elseif ($user->isSbu()) {
         $sbuKoordinatorId = $user->sbu_id;
         if ($sbuKoordinatorId) {
             $partnerIds = Partner::where('sbu_koordinator_id', $sbuKoordinatorId)
                 ->pluck('id')
                 ->toArray();
-
+            
             if (!empty($partnerIds)) {
+                $query->whereIn('latest_penawaran.partner_id', $partnerIds);
+                
                 if ($selectedPartner) {
-                    $partnerIds = array_intersect($partnerIds, [$selectedPartner]);
-                }
-                $partnerUserIds = User::where('role', 'partner')
-                    ->whereIn('partner_id', $partnerIds)
-                    ->pluck('id')
-                    ->toArray();
-
-                if (!empty($partnerUserIds)) {
-                    $query->whereIn('user_create', $partnerUserIds);
-                } else {
-                    return $this->getEmptyMonthlySales();
+                    $query->where('latest_penawaran.partner_id', $selectedPartner);
                 }
             } else {
                 return $this->getEmptyMonthlySales();
@@ -186,47 +193,39 @@ class ExtraBonusReportService
         } else {
             return $this->getEmptyMonthlySales();
         }
+        
     } elseif ($user->isAdmin()) {
         if ($selectedSbu) {
             $partnerIds = Partner::where('sbu_koordinator_id', $selectedSbu)
                 ->pluck('id')
                 ->toArray();
-
-            if ($selectedPartner) {
-                $partnerIds = array_intersect($partnerIds, [$selectedPartner]);
-            }
-
+            
             if (!empty($partnerIds)) {
-                $partnerUserIds = User::where('role', 'partner')
-                    ->whereIn('partner_id', $partnerIds)
-                    ->pluck('id')
-                    ->toArray();
-
-                if (!empty($partnerUserIds)) {
-                    $query->whereIn('user_create', $partnerUserIds);
-                } else {
-                    return $this->getEmptyMonthlySales();
-                }
+                $query->whereIn('latest_penawaran.partner_id', $partnerIds);
             } else {
                 return $this->getEmptyMonthlySales();
             }
         }
+        
+        if ($selectedPartner) {
+            $query->where('latest_penawaran.partner_id', $selectedPartner);
+        }
     }
-
-    // ⭐ PERBAIKAN DI SINI ⭐
+    
+    // Hitung monthly sales
     $monthlySales = $query->select(
-        DB::raw('EXTRACT(MONTH FROM tanggal_so) as month'),
-        DB::raw('SUM(total_setelah_diskon) as total_penjualan')  // ← GANTI total MENJADI total_setelah_diskon
+        DB::raw('EXTRACT(MONTH FROM sales_orders.tanggal_so) as month'),
+        DB::raw('SUM(sales_orders.total_setelah_diskon) as total_penjualan')
     )
-        ->groupBy(DB::raw('EXTRACT(MONTH FROM tanggal_so)'))
+        ->groupBy(DB::raw('EXTRACT(MONTH FROM sales_orders.tanggal_so)'))
         ->pluck('total_penjualan', 'month')
         ->toArray();
-
+    
     $result = [];
     for ($i = 1; $i <= 12; $i++) {
         $result[$i] = $monthlySales[$i] ?? 0;
     }
-
+    
     return $result;
 }
     private function getEmptyMonthlySales()

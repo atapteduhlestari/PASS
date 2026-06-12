@@ -8,6 +8,7 @@ use App\Models\SbuKoordinator;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class BonusReportService
@@ -22,87 +23,22 @@ class BonusReportService
             'user_role' => $user->role,
         ]);
 
-        // Query dasar
-        $query = SalesOrder::with(['items.product', 'creator'])
-            ->where('status', SalesOrder::STATUS_COMPLETED);
+        // 🔥 PERBAIKAN: Query dengan subquery untuk ambil penawaran revisi tertinggi
+        $query = $this->getBaseQueryWithLatestPenawaran();
 
         // FILTER BERDASARKAN ROLE
-        if ($user->isPartner()) {
-            // PARTNER: hanya lihat SO yang dibuat sendiri
-            $query->where('user_create', $user->id);
-            Log::info('Partner filter', ['user_id' => $user->id]);
-        } elseif ($user->isSbu()) {
-            // SBU: cari sbu_koordinator_id dari user SBU
-            // Asumsi: di tabel users, sbu_id menyimpan ID dari tabel sbu_koordinators
-            $sbuKoordinatorId = $user->sbu_id; // Ini adalah ID di tabel sbu_koordinators
-
-            Log::info('SBU Filter - Step 1', [
-                'user_id' => $user->id,
-                'user_name' => $user->name,
-                'sbu_koordinator_id' => $sbuKoordinatorId
-            ]);
-
-            if ($sbuKoordinatorId) {
-                // Cari partner dengan sbu_koordinator_id = $sbuKoordinatorId
-                $partnerIds = Partner::where('sbu_koordinator_id', $sbuKoordinatorId)
-                    ->pluck('id')
-                    ->toArray();
-
-                Log::info('SBU Filter - Step 2', [
-                    'sbu_koordinator_id' => $sbuKoordinatorId,
-                    'partner_ids' => $partnerIds,
-                    'jumlah_partner' => count($partnerIds)
-                ]);
-
-                if (!empty($partnerIds)) {
-                    // Cari user yang memiliki partner_id di daftar tersebut
-                    $partnerUserIds = User::where('role', 'partner')
-                        ->whereIn('partner_id', $partnerIds)
-                        ->pluck('id')
-                        ->toArray();
-
-                    Log::info('SBU Filter - Step 3', [
-                        'partner_ids' => $partnerIds,
-                        'user_ids' => $partnerUserIds,
-                        'jumlah_user' => count($partnerUserIds)
-                    ]);
-
-                    if (!empty($partnerUserIds)) {
-                        $query->whereIn('user_create', $partnerUserIds);
-                        Log::info('SBU Filter - Applied', [
-                            'user_ids' => $partnerUserIds
-                        ]);
-                    } else {
-                        Log::warning('SBU Filter - Tidak ada user untuk partner', [
-                            'partner_ids' => $partnerIds
-                        ]);
-                        $query->whereRaw('1 = 0');
-                    }
-                } else {
-                    Log::warning('SBU Filter - Tidak ada partner terdaftar', [
-                        'sbu_koordinator_id' => $sbuKoordinatorId
-                    ]);
-                    $query->whereRaw('1 = 0');
-                }
-            } else {
-                Log::warning('SBU Filter - User SBU tidak memiliki sbu_id', [
-                    'user_id' => $user->id
-                ]);
-                $query->whereRaw('1 = 0');
-            }
-        }
-        // ADMIN: tanpa filter (lihat semua)
+        $query = $this->applyRoleFilterToQuery($query, $user);
 
         // FILTER BULAN DAN TAHUN
         if ($request->filled('month') && $request->filled('year')) {
-            $query->whereMonth('tanggal_so', $request->month)
-                ->whereYear('tanggal_so', $request->year);
+            $query->whereMonth('so.tanggal_so', $request->month)
+                ->whereYear('so.tanggal_so', $request->year);
             Log::info('Month filter', [
                 'month' => $request->month,
                 'year' => $request->year
             ]);
         } elseif ($request->filled('year')) {
-            $query->whereYear('tanggal_so', $request->year);
+            $query->whereYear('so.tanggal_so', $request->year);
             Log::info('Year filter', ['year' => $request->year]);
         }
 
@@ -110,8 +46,8 @@ class BonusReportService
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('nomor_so', 'like', "%{$search}%")
-                    ->orWhere('nama_proyek', 'like', "%{$search}%");
+                $q->where('so.nomor_so', 'like', "%{$search}%")
+                    ->orWhere('so.nama_proyek', 'like', "%{$search}%");
             });
         }
 
@@ -145,21 +81,75 @@ class BonusReportService
         ];
     }
 
+    /**
+     * 🔥 METHOD BARU: Query dengan subquery untuk ambil revisi penawaran tertinggi
+     */
+    private function getBaseQueryWithLatestPenawaran()
+    {
+        // Subquery untuk ambil penawaran terbaru (revisi tertinggi) per no_penawaran
+        $latestPenawaran = DB::table('penawaran as p1')
+            ->select('p1.no_penawaran', 'p1.partner_id')
+            ->leftJoin('penawaran as p2', function($join) {
+                $join->on('p1.no_penawaran', '=', 'p2.no_penawaran')
+                     ->whereRaw('p1.revisi_penawaran < p2.revisi_penawaran');
+            })
+            ->whereNull('p2.no_penawaran')
+            ->select('p1.no_penawaran', 'p1.partner_id');
+        
+        return SalesOrder::from('sales_orders as so')
+            ->joinSub($latestPenawaran, 'latest_p', function($join) {
+                $join->on('so.no_penawaran', '=', 'latest_p.no_penawaran');
+            })
+            ->leftJoin('users as creator', 'so.user_create', '=', 'creator.id')
+            ->leftJoin('partners as partner', 'latest_p.partner_id', '=', 'partner.id')
+            ->with(['items.product'])
+            ->select(
+                'so.*',
+                'creator.name as creator_name',
+                'partner.nama_perusahaan as partner_name',
+                'partner.kode_partner as partner_code'
+            )
+            ->where('so.status', SalesOrder::STATUS_COMPLETED);
+    }
+
+    /**
+     * 🔥 METHOD ALTERNATIF: Ambil ID penawaran tertinggi per nomor
+     */
+    private function getBaseQueryWithMaxId()
+    {
+        // Ambil ID maksimum dari penawaran per no_penawaran
+        $latestPenawaranIds = DB::table('penawaran')
+            ->select(DB::raw('MAX(id) as id'))
+            ->groupBy('no_penawaran');
+        
+        return SalesOrder::from('sales_orders as so')
+            ->join('penawaran as p', 'so.no_penawaran', '=', 'p.no_penawaran')
+            ->whereIn('p.id', $latestPenawaranIds)
+            ->leftJoin('users as creator', 'so.user_create', '=', 'creator.id')
+            ->leftJoin('partners as partner', 'p.partner_id', '=', 'partner.id')
+            ->with(['items.product'])
+            ->select(
+                'so.*',
+                'creator.name as creator_name',
+                'partner.nama_perusahaan as partner_name',
+                'partner.kode_partner as partner_code'
+            )
+            ->where('so.status', SalesOrder::STATUS_COMPLETED);
+    }
+
     public function getChartData($request)
     {
         $user = Auth::user();
 
-        // Query dasar untuk monthly chart
-        $monthlyQuery = $this->applyRoleFilterToQuery(
-            SalesOrder::where('status', SalesOrder::STATUS_COMPLETED),
-            $user
-        );
+        // Query dasar untuk monthly chart dengan revisi penawaran tertinggi
+        $monthlyQuery = $this->getBaseQueryWithLatestPenawaran();
+        $monthlyQuery = $this->applyRoleFilterToQuery($monthlyQuery, $user);
 
         // Filter tahun untuk monthly chart
         if ($request->filled('year')) {
-            $monthlyQuery->whereYear('tanggal_so', $request->year);
+            $monthlyQuery->whereYear('so.tanggal_so', $request->year);
         } else {
-            $monthlyQuery->whereYear('tanggal_so', now()->year);
+            $monthlyQuery->whereYear('so.tanggal_so', now()->year);
         }
 
         $salesOrders = $monthlyQuery->get();
@@ -175,7 +165,7 @@ class BonusReportService
         ];
 
         foreach ($salesOrders as $so) {
-            $month = $so->tanggal_so->month - 1;
+            $month = date('n', strtotime($so->tanggal_so)) - 1;
 
             $totalHpp = $so->items->sum(function ($item) {
                 return $item->qty * ($item->product->harga_pokok_pembelian ?? 0);
@@ -232,7 +222,7 @@ class BonusReportService
         $bonus = $gp; // BONUS SAMA DENGAN GP
 
         return [
-            'tanggal_so' => $so->tanggal_so->format('d/m/Y'),
+            'tanggal_so' => $so->tanggal_so instanceof \DateTime ? $so->tanggal_so->format('d/m/Y') : date('d/m/Y', strtotime($so->tanggal_so)),
             'nomor_so' => $so->nomor_so,
             'nama_proyek' => $so->nama_proyek,
             'total_price_list' => $totalPriceList,
@@ -245,8 +235,9 @@ class BonusReportService
             'gp' => $gp,
             'bonus' => $bonus,
             'status' => $so->status,
-            'created_by' => $so->creator->name ?? '-',
+            'created_by' => $so->creator_name ?? '-',
             'created_by_id' => $so->user_create,
+            'partner_name' => $so->partner_name ?? '-',
             'kode_wilayah' => $so->kode_wilayah,
             'items_count' => $so->items->count(),
         ];
@@ -267,17 +258,14 @@ class BonusReportService
 
     private function getTopWilayahData($request, $user)
     {
-        $query = $this->applyRoleFilterToQuery(
-            SalesOrder::with('items.product')
-                ->where('status', SalesOrder::STATUS_COMPLETED),
-            $user
-        );
+        $query = $this->getBaseQueryWithLatestPenawaran();
+        $query = $this->applyRoleFilterToQuery($query, $user);
 
         if ($request->filled('year')) {
-            $query->whereYear('tanggal_so', $request->year);
+            $query->whereYear('so.tanggal_so', $request->year);
         }
 
-        $salesOrders = $query->get();
+        $salesOrders = $query->with('items.product')->get();
 
         $wilayahData = [];
         foreach ($salesOrders as $so) {
@@ -313,71 +301,84 @@ class BonusReportService
     }
 
     private function getTopPartnerData($request, $user)
-    {
-        $query = $this->applyRoleFilterToQuery(
-            SalesOrder::with(['items.product', 'creator.partner'])
-                ->where('status', SalesOrder::STATUS_COMPLETED),
-            $user
-        );
+{
+    $query = $this->getBaseQueryWithLatestPenawaran();
+    $query = $this->applyRoleFilterToQuery($query, $user);
 
-        if ($request->filled('year')) {
-            $query->whereYear('tanggal_so', $request->year);
-        }
-
-        $salesOrders = $query->get();
-
-        $partnerData = [];
-        foreach ($salesOrders as $so) {
-            $creator = $so->creator;
-            if (!$creator) continue;
-
-            $partnerId = $creator->partner_id ?? 'unknown';
-            $partnerName = optional($creator->partner)->nama_perusahaan ?? $creator->name;
-
-            if (!isset($partnerData[$partnerId])) {
-                $partnerData[$partnerId] = [
-                    'name' => $partnerName,
-                    'total_gp' => 0,
-                    'total_bonus' => 0,
-                    'total_so' => 0
-                ];
-            }
-
-            $totalHpp = $so->items->sum(function ($item) {
-                return $item->qty * ($item->product->harga_pokok_pembelian ?? 0);
-            });
-
-            $gp = $so->total_setelah_diskon - $totalHpp;
-
-            $partnerData[$partnerId]['total_gp'] += $gp;
-            $partnerData[$partnerId]['total_bonus'] += $gp;
-            $partnerData[$partnerId]['total_so'] += 1;
-        }
-
-        uasort($partnerData, fn($a, $b) => $b['total_gp'] <=> $a['total_gp']);
-        $topData = array_slice($partnerData, 0, 5, true);
-
-        return [
-            'labels' => array_values(array_map(fn($d) => $d['name'], $topData)),
-            'total_gp' => array_values(array_map(fn($d) => round($d['total_gp'], 2), $topData)),
-            'total_bonus' => array_values(array_map(fn($d) => round($d['total_bonus'], 2), $topData)),
-            'total_so' => array_values(array_map(fn($d) => $d['total_so'], $topData))
-        ];
+    if ($request->filled('year')) {
+        $query->whereYear('so.tanggal_so', $request->year);
     }
+
+    $salesOrders = $query->with('items.product')->get();
+
+    $partnerData = [];
+    foreach ($salesOrders as $so) {
+        // 🔥 AMBIL PARTNER DARI CUSTOMER VIA PEMESAN
+        $customerId = $so->pemesan; // customer ID dari SO
+        $partnerName = null;
+        $partnerId = null;
+        
+        if ($customerId) {
+            // Cari customer lalu dapatkan partner_id-nya
+            $customer = \App\Models\Customer::where('id', $customerId)->first();
+            if ($customer && $customer->partner_id) {
+                $partner = \App\Models\Partner::find($customer->partner_id);
+                if ($partner) {
+                    $partnerId = $partner->id;
+                    $partnerName = ($partner->kode_partner ? $partner->kode_partner . ' - ' : '') . $partner->nama_perusahaan;
+                }
+            }
+        }
+        
+        // Fallback: pakai partner_name dari query (dari penawaran)
+        if (!$partnerName) {
+            $partnerName = $so->partner_name ?? 'Unknown Partner';
+        }
+        
+        // Gunakan partner_id sebagai key (biar groupingnya benar)
+        $key = $partnerId ?: $partnerName;
+        
+        if (!isset($partnerData[$key])) {
+            $partnerData[$key] = [
+                'name' => $partnerName,
+                'total_gp' => 0,
+                'total_bonus' => 0,
+                'total_so' => 0
+            ];
+        }
+
+        $totalHpp = $so->items->sum(function ($item) {
+            return $item->qty * ($item->product->harga_pokok_pembelian ?? 0);
+        });
+
+        $gp = $so->total_setelah_diskon - $totalHpp;
+
+        $partnerData[$key]['total_gp'] += $gp;
+        $partnerData[$key]['total_bonus'] += $gp;
+        $partnerData[$key]['total_so'] += 1;
+    }
+
+    uasort($partnerData, fn($a, $b) => $b['total_gp'] <=> $a['total_gp']);
+    $topData = array_slice($partnerData, 0, 5, true);
+
+    return [
+        'labels' => array_values(array_map(fn($d) => $d['name'], $topData)),
+        'total_gp' => array_values(array_map(fn($d) => round($d['total_gp'], 2), $topData)),
+        'total_bonus' => array_values(array_map(fn($d) => round($d['total_bonus'], 2), $topData)),
+        'total_so' => array_values(array_map(fn($d) => $d['total_so'], $topData))
+    ];
+}
 
     private function getTopProductData($request, $user)
     {
-        $query = $this->applyRoleFilterToQuery(
-            SalesOrder::with('items.product')
-                ->where('status', SalesOrder::STATUS_COMPLETED),
-            $user
-        );
+        $query = $this->getBaseQueryWithLatestPenawaran();
+        $query = $this->applyRoleFilterToQuery($query, $user);
 
         if ($request->filled('year')) {
-            $query->whereYear('tanggal_so', $request->year);
+            $query->whereYear('so.tanggal_so', $request->year);
         }
 
-        $salesOrders = $query->get();
+        $salesOrders = $query->with('items.product')->get();
 
         $productData = [];
         foreach ($salesOrders as $so) {
@@ -415,33 +416,27 @@ class BonusReportService
         ];
     }
 
+    /**
+     * 🔥 PERBAIKAN: Apply role filter dengan join ke partner yang benar
+     */
     private function applyRoleFilterToQuery($query, $user)
     {
         if ($user->isPartner()) {
-            return $query->where('user_create', $user->id);
+            // Partner hanya lihat SO dari partner mereka sendiri
+            return $query->where('latest_p.partner_id', $user->partner_id);
+            
         } elseif ($user->isSbu()) {
-            // Ambil sbu_koordinator_id dari user (ini ID di tabel sbu_koordinators)
             $sbuKoordinatorId = $user->sbu_id;
 
             if ($sbuKoordinatorId) {
-                // Cari partner dengan sbu_koordinator_id = $sbuKoordinatorId
                 $partnerIds = Partner::where('sbu_koordinator_id', $sbuKoordinatorId)
                     ->pluck('id')
                     ->toArray();
 
                 if (!empty($partnerIds)) {
-                    // Cari user yang memiliki partner_id di daftar tersebut
-                    $partnerUserIds = User::where('role', 'partner')
-                        ->whereIn('partner_id', $partnerIds)
-                        ->pluck('id')
-                        ->toArray();
-
-                    if (!empty($partnerUserIds)) {
-                        return $query->whereIn('user_create', $partnerUserIds);
-                    }
+                    return $query->whereIn('latest_p.partner_id', $partnerIds);
                 }
             }
-
             return $query->whereRaw('1 = 0');
         }
 

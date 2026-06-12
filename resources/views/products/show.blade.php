@@ -170,15 +170,23 @@
                                 </div>
                             </div>
 
-                            {{-- Kategori --}}
-                            <div class="group">
-                                <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 sm:mb-2">
-                                    📂 Kategori
-                                </label>
-                                <div class="bg-gradient-to-r from-gray-50 to-white p-2 sm:p-3 rounded-lg sm:rounded-xl border border-gray-200 text-gray-800 break-words">
-                                    {{ $product->category->category_name ?? '-' }}
-                                </div>
-                            </div>
+                         {{-- Kategori (Multiple) --}}
+<div class="group">
+    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1 sm:mb-2">
+        📂 Kategori
+    </label>
+    <div class="bg-gradient-to-r from-gray-50 to-white p-2 sm:p-3 rounded-lg sm:rounded-xl border border-gray-200">
+        <div class="flex flex-wrap gap-1.5">
+            @forelse($product->categories as $category)
+                <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">
+                    {{ $category->category_name }}
+                </span>
+            @empty
+                <span class="text-gray-400 text-sm">-</span>
+            @endforelse
+        </div>
+    </div>
+</div>
 
                             {{-- Unit --}}
                             <div class="group">

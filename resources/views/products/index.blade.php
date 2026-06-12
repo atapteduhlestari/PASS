@@ -43,7 +43,7 @@
 
             {{-- FILTER SECTION --}}
             <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200 bg-gray-50">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div class="relative">
                         <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -71,6 +71,17 @@
                             @foreach($categories as $category)
                                 <option value="{{ $category->id }}">{{ $category->category_name }}</option>
                             @endforeach
+                        </select>
+                    </div>
+
+                    {{-- DROPDOWN PER_PAGE --}}
+                    <div>
+                        <select id="perPageSelect" 
+                                class="w-full px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                            <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10 per halaman</option>
+                            <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25 per halaman</option>
+                            <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50 per halaman</option>
+                            <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 per halaman</option>
                         </select>
                     </div>
                 </div>
@@ -134,6 +145,7 @@
         const searchInput = document.getElementById('searchProduct');
         const filterTipe = document.getElementById('filterTipe');
         const filterKategori = document.getElementById('filterKategori');
+        const perPageSelect = document.getElementById('perPageSelect');
         const tableBody = document.getElementById('productTableBody');
         const paginationDiv = document.getElementById('paginationLinks');
         const loadingDiv = document.getElementById('loadingTable');
@@ -146,6 +158,7 @@
             if (urlParams.has('search')) searchInput.value = urlParams.get('search');
             if (urlParams.has('tipe')) filterTipe.value = urlParams.get('tipe');
             if (urlParams.has('kategori')) filterKategori.value = urlParams.get('kategori');
+            if (urlParams.has('per_page') && perPageSelect) perPageSelect.value = urlParams.get('per_page');
         }
         
         // Update URL tanpa reload
@@ -154,6 +167,7 @@
             if (searchInput.value) params.set('search', searchInput.value);
             if (filterTipe.value) params.set('tipe', filterTipe.value);
             if (filterKategori.value) params.set('kategori', filterKategori.value);
+            if (perPageSelect && perPageSelect.value) params.set('per_page', perPageSelect.value);
             
             const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
             window.history.pushState({}, '', newUrl);
@@ -163,10 +177,11 @@
             const keyword = searchInput.value;
             const tipe = filterTipe.value;
             const kategori = filterKategori.value;
+            const perPage = perPageSelect ? perPageSelect.value : 10;
             
             loadingDiv.classList.remove('hidden');
             
-            let url = `{{ route('products.index') }}?search=${encodeURIComponent(keyword)}&tipe=${encodeURIComponent(tipe)}&kategori=${encodeURIComponent(kategori)}&ajax=1`;
+            let url = `{{ route('products.index') }}?search=${encodeURIComponent(keyword)}&tipe=${encodeURIComponent(tipe)}&kategori=${encodeURIComponent(kategori)}&per_page=${perPage}&ajax=1`;
             if (page) url += `&page=${page}`;
             
             fetch(url, {
@@ -192,7 +207,7 @@
             .catch(error => {
                 console.error('Error:', error);
                 loadingDiv.classList.add('hidden');
-                if (tableBody) tableBody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-red-500">Gagal memuat数据</td></tr>';
+                if (tableBody) tableBody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-red-500">Gagal memuat data</td></tr>';
             });
         }
         
@@ -319,6 +334,9 @@
         searchInput.addEventListener('input', debounceFetch);
         filterTipe.addEventListener('change', () => fetchProducts());
         filterKategori.addEventListener('change', () => fetchProducts());
+        if (perPageSelect) {
+            perPageSelect.addEventListener('change', () => fetchProducts());
+        }
         
         // Handle browser back/forward
         window.addEventListener('popstate', function() {

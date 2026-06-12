@@ -347,11 +347,11 @@
         <td>{{ $item['nama_produk'] }}</td>
         <td class="text-center">{{ $item['qty'] }}</td>
         <td>{{ $item['satuan'] }}</td>
-        <td>Rp {{ number_format($item['harga_jual_unit'], 0, ',', '.') }}</td>
-        <td class="font-medium">Rp {{ number_format($item['harga_jual_total'], 0, ',', '.') }}</td>
+        <td>{{ number_format($item['harga_jual_unit'], 0, ',', '.') }}</td>
+        <td class="font-medium">{{ number_format($item['harga_jual_total'], 0, ',', '.') }}</td>
         <td>
             @if($item['hpp_unit'] > 0)
-                Rp {{ number_format($item['hpp_unit'], 0, ',', '.') }}
+                {{ number_format($item['hpp_unit'], 0, ',', '.') }}
             @else
                 <span class="text-yellow-600 text-xs" title="HPP tidak tersedia">
                     <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -363,13 +363,13 @@
         </td>
         <td class="font-medium">
             @if($item['hpp_total'] > 0)
-                Rp {{ number_format($item['hpp_total'], 0, ',', '.') }}
+                {{ number_format($item['hpp_total'], 0, ',', '.') }}
             @else
                 <span class="text-yellow-600">Rp 0</span>
             @endif
         </td>
         <td class="{{ $item['laba_rugi'] >= 0 ? 'text-profit' : 'text-loss' }}">
-            Rp {{ number_format(abs($item['laba_rugi']), 0, ',', '.') }}
+            {{ number_format(abs($item['laba_rugi']), 0, ',', '.') }}
             @if($item['laba_rugi'] >= 0)
                 <span class="text-xs">(Laba)</span>
             @else
@@ -395,11 +395,11 @@
                     <tfoot>
                         <tr>
                             <td colspan="6" class="text-right font-bold">TOTAL:</td>
-                            <td class="font-bold">Rp {{ number_format($totalHargaJual, 0, ',', '.') }}</td>
+                            <td class="font-bold">{{ number_format($totalHargaJual, 0, ',', '.') }}</td>
                             <td></td>
-                            <td class="font-bold">Rp {{ number_format($totalHpp, 0, ',', '.') }}</td>
+                            <td class="font-bold">{{ number_format($totalHpp, 0, ',', '.') }}</td>
                             <td class="{{ $totalLabaRugi >= 0 ? 'text-profit' : 'text-loss' }} font-bold">
-                                Rp {{ number_format(abs($totalLabaRugi), 0, ',', '.') }}
+                                {{ number_format(abs($totalLabaRugi), 0, ',', '.') }}
                                 ({{ $totalLabaRugi >= 0 ? 'Laba' : 'Rugi' }})
                             </td>
                         </tr>
@@ -407,53 +407,6 @@
                 </table>
             </div>
         </div>
-        
-        {{-- Catatan --}}
-<div class="show-card mt-6">
-    <div class="show-section-header">
-        <div class="show-icon" style="background: #f1f5f9; color: #475569;">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-        </div>
-        <div>
-            <h3 class="show-title">Informasi Perhitungan</h3>
-            <p class="show-subtitle">Detail metode perhitungan</p>
-        </div>
-    </div>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-gray-50 p-4 rounded-lg text-sm">
-            <h4 class="font-bold text-gray-700 mb-2">Metode Perhitungan:</h4>
-            <ul class="list-disc list-inside space-y-1 text-gray-600">
-                <li>Harga Jual = Harga per unit × Qty (dari penawaran)</li>
-                <li>HPP = HPP per unit × Qty (dari tabel products)</li>
-                <li>Laba/Rugi = Total Harga Jual - Total HPP</li>
-                <li>Diskon per item sudah termasuk dalam harga jual</li>
-                <li>Diskon header tidak mempengaruhi perhitungan</li>
-                <li>PPN tidak dimasukkan dalam perhitungan</li>
-            </ul>
-        </div>
-        
-        <div class="bg-gray-50 p-4 rounded-lg text-sm">
-            <h4 class="font-bold text-gray-700 mb-2">Statistik:</h4>
-            <ul class="space-y-1 text-gray-600">
-                <li><span class="font-medium">Total Item:</span> {{ count($labaRugiItems) }} produk</li>
-                <li><span class="font-medium">Produk dengan HPP:</span> {{ count($labaRugiItems) - $produkTanpaHpp }} produk</li>
-                <li><span class="font-medium">Produk tanpa HPP:</span> {{ $produkTanpaHpp }} produk</li>
-                <li><span class="font-medium">Margin:</span> {{ $marginPersen }}%</li>
-                <li><span class="font-medium">Tanggal Laporan:</span> {{ now()->format('d F Y H:i:s') }}</li>
-            </ul>
-        </div>
-    </div>
-    
-    @if($produkTanpaHpp > 0)
-    <div class="mt-4 p-3 bg-yellow-50 rounded-lg text-sm text-yellow-800">
-        <strong>Catatan:</strong> Terdapat {{ $produkTanpaHpp }} produk yang tidak memiliki data HPP. 
-        Harap lengkapi data HPP di master produk untuk perhitungan yang lebih akurat.
-    </div>
-    @endif
-</div>
         
         {{-- Footer --}}
         <div class="mt-8 text-center text-xs text-gray-400 border-t border-gray-200 pt-6">

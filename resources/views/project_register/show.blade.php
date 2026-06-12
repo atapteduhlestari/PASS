@@ -1,10 +1,25 @@
 {{-- resources/views/project_register/show.blade.php --}}
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800">
-            Detail Project Register
-        </h2>
-    </x-slot>
+<x-slot name="header">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-bold text-xl sm:text-2xl text-gray-800 leading-tight">
+                    Detail Project Register
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-500 mt-0.5 hidden sm:block">
+                    Informasi lengkap project register
+                </p>
+            </div>
+        </div>
+        
+    </div>
+</x-slot>
 
     <style>
         .show-card {

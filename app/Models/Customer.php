@@ -23,7 +23,7 @@ class Customer extends Model
         'email',
         'phone',
         'address',
-        'npwp',
+        'tgl_lahir',
         'latitude',
         'longitude',
         'maps_address',

@@ -71,4 +71,9 @@ class WilayahIndo extends Model
 
         return $this->nama;
     }
+    public function partnerKecamatan()
+{
+    // Asumsi foreign key di tabel partner_kecamatan adalah 'kecamatan_id'
+    return $this->hasMany(PartnerKecamatan::class, 'kecamatan_id', 'id');
+}
 }

@@ -120,6 +120,12 @@
                         </div>
                         <div class="bg-gray-50 rounded-lg sm:rounded-xl p-3 sm:p-4 border border-gray-100">
                             <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                                Tanggal Lahir
+                            </label>
+                            <div class="text-xs sm:text-sm text-gray-800 font-medium break-words">{{ $customer->tgl_lahir }}</div>
+                        </div>
+                        <div class="bg-gray-50 rounded-lg sm:rounded-xl p-3 sm:p-4 border border-gray-100">
+                            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
                                 Kategori
                             </label>
                             <div class="inline-flex px-2 sm:px-3 py-0.5 sm:py-1 bg-blue-100 text-blue-700 rounded-lg text-xs sm:text-sm font-medium">

@@ -49,11 +49,10 @@ class ExtraBonusReportExport implements FromArray, WithHeadings, WithStyles, Sho
         $this->sbuName = $sbuName;
     }
 
-    protected function formatAngka($angka)
-    {
-        if ($angka == 0) return '0';
-        return number_format($angka, 0, ',', '.');
-    }
+  protected function formatAngka($angka)
+{
+    return (float) $angka; // Biarkan Excel yang format
+}
 
     protected function calculateEB($amount)
     {
@@ -68,12 +67,68 @@ class ExtraBonusReportExport implements FromArray, WithHeadings, WithStyles, Sho
         return 0;
     }
 
+    /**
+     * 🔥 PERBAIKAN UTAMA: Ambil hanya penawaran dengan revisi tertinggi
+     */
     protected function getMonthlySales($partnerId, $tahun, $months = null)
     {
+        // Subquery untuk ambil penawaran terbaru (revisi tertinggi) per no_penawaran
+        $latestPenawaran = DB::table('penawaran as p1')
+            ->select('p1.no_penawaran', 'p1.partner_id')
+            ->leftJoin('penawaran as p2', function($join) {
+                $join->on('p1.no_penawaran', '=', 'p2.no_penawaran')
+                     ->whereRaw('p1.revisi_penawaran < p2.revisi_penawaran');
+            })
+            ->whereNull('p2.no_penawaran')
+            ->where('p1.partner_id', $partnerId);
+        
+        $query = DB::table('sales_orders as so')
+            ->joinSub($latestPenawaran, 'latest_p', function($join) {
+                $join->on('so.no_penawaran', '=', 'latest_p.no_penawaran');
+            })
+            ->where('so.status', 'completed')
+            ->whereYear('so.created_at', $tahun);
+        
+        if ($months && is_array($months)) {
+            $query->whereIn(DB::raw('EXTRACT(MONTH FROM so.created_at)'), $months);
+        }
+        
+        $sales = $query->select(
+                DB::raw('EXTRACT(MONTH FROM so.created_at) as bulan'),
+                DB::raw('SUM(so.total_setelah_diskon) as total')
+            )
+            ->groupBy(DB::raw('EXTRACT(MONTH FROM so.created_at)'))
+            ->get()
+            ->keyBy('bulan')
+            ->map(function($item) { return (float) $item->total; })
+            ->toArray();
+        
+        $result = [];
+        $targetMonths = $months ?: range(1, 12);
+        foreach ($targetMonths as $i) {
+            $result[$i] = $sales[$i] ?? 0;
+        }
+        return $result;
+    }
+
+    /**
+     * 🔥 Method alternatif jika subquery terlalu kompleks
+     * Gunakan pendekatan JOIN ke penawaran dengan MAX id
+     */
+    protected function getMonthlySalesAlternatif($partnerId, $tahun, $months = null)
+    {
+        // Ambil ID penawaran terbaru untuk setiap no_penawaran
+        $latestPenawaranIds = DB::table('penawaran')
+            ->select(DB::raw('MAX(id) as id'))
+            ->where('partner_id', $partnerId)
+            ->groupBy('no_penawaran')
+            ->pluck('id')
+            ->toArray();
+        
         $query = DB::table('sales_orders as so')
             ->join('penawaran as p', 'so.no_penawaran', '=', 'p.no_penawaran')
+            ->whereIn('p.id', $latestPenawaranIds)
             ->where('so.status', 'completed')
-            ->where('p.partner_id', $partnerId)
             ->whereYear('so.created_at', $tahun);
         
         if ($months && is_array($months)) {
@@ -145,8 +200,8 @@ class ExtraBonusReportExport implements FromArray, WithHeadings, WithStyles, Sho
         $totalSalesValues = array_fill(0, count($targetMonths), 0);
         $totalEbValues = array_fill(0, count($targetMonths), 0);
         $totalQuarterPenjualan = [];
-        $totalQuarterEBA = [];
         $totalQuarterEBABulanan = [];
+        $totalQuarterEBA = [];
         $totalQuarterIndex = 0;
         
         $firstPartner = true;
@@ -196,10 +251,12 @@ class ExtraBonusReportExport implements FromArray, WithHeadings, WithStyles, Sho
                     if (!isset($totalQuarterPenjualan[$totalQuarterIndex])) {
                         $totalQuarterPenjualan[$totalQuarterIndex] = 0;
                         $totalQuarterEBABulanan[$totalQuarterIndex] = 0;
+                        $totalQuarterEBA[$totalQuarterIndex] = 0;
                     }
                     $totalQuarterPenjualan[$totalQuarterIndex] += $tempPenjualan;
                     $totalQuarterEBABulanan[$totalQuarterIndex] += $tempEB;
                     
+                    // Recalculate EBA untuk total
                     $totalEbFromQuarter = $this->calculateEB($totalQuarterPenjualan[$totalQuarterIndex]);
                     $totalEba = $totalEbFromQuarter - $totalQuarterEBABulanan[$totalQuarterIndex];
                     if ($totalEba < 0) $totalEba = 0;
@@ -244,59 +301,101 @@ class ExtraBonusReportExport implements FromArray, WithHeadings, WithStyles, Sho
             if (!$quarterNum) $row2[] = $this->formatAngka($annualEba);
             $rows[] = $row2;
         }
-      // ========== TOTAL KESELURUHAN ==========
-$rows[] = [];
-$rows[] = ['TOTAL KESELURUHAN'];
-
-// BARIS 1: TOTAL PENJUALAN (KOLOM AKUMULASI PER 3 BULAN DIKOSONGKAN, TOTAL AKUMULASI TAHUNAN TETAP DIISI)
-$rowTotalSales = ['Total Penjualan'];
-for ($i = 0; $i < count($totalSalesValues); $i++) {
-    $rowTotalSales[] = $this->formatAngka($totalSalesValues[$i]);
-    if (($i + 1) % 3 == 0) {
-        $rowTotalSales[] = ''; // KOSONGKAN KOLOM AKUMULASI PER 3 BULAN
-    }
-}
-if (!$quarterNum) {
-    $totalAnnualSales = array_sum($totalSalesValues);
-    $rowTotalSales[] = $this->formatAngka($totalAnnualSales); // TETAP DIISI
-}
-$rows[] = $rowTotalSales;
-
-// BARIS 2: TOTAL EB (KOLOM AKUMULASI PER 3 BULAN DIKOSONGKAN, TOTAL AKUMULASI TAHUNAN TETAP DIISI)
-$rowTotalEB = ['Total EB'];
-for ($i = 0; $i < count($totalEbValues); $i++) {
-    $rowTotalEB[] = $this->formatAngka($totalEbValues[$i]);
-    if (($i + 1) % 3 == 0) {
-        $rowTotalEB[] = ''; // KOSONGKAN KOLOM AKUMULASI PER 3 BULAN
-    }
-}
-if (!$quarterNum) {
-    $totalAnnualEbSum = array_sum($totalEbValues);
-    $rowTotalEB[] = $this->formatAngka($totalAnnualEbSum); // TETAP DIISI
-}
-$rows[] = $rowTotalEB;
-
-// BARIS 3: TOTAL EBA (SEMUA KOLOM AKUMULASI DIISI, TERMASUK TOTAL AKUMULASI TAHUNAN)
-$rowTotalEBA = array_fill(0, count($headers), '');
-$rowTotalEBA[0] = 'Total EBA';
-
-// Isi nilai EBA di posisi kolom akumulasi per 3 bulan
-foreach ($akumulasiPositions as $pos => $colIndex) {
-    if (isset($totalQuarterEBA[$pos])) {
-        $rowTotalEBA[$colIndex] = $this->formatAngka($totalQuarterEBA[$pos]);
-    }
-}
-
-// Isi Total Akumulasi Tahunan
-if (!$quarterNum && isset($totalAkumulasiPosition)) {
-    $totalAnnualSalesSum = array_sum($totalSalesValues);
-    $totalAnnualEbSum = array_sum($totalEbValues);
-    $totalAnnualEba = $this->calculateEB($totalAnnualSalesSum) - $totalAnnualEbSum;
-    if ($totalAnnualEba < 0) $totalAnnualEba = 0;
-    $rowTotalEBA[$totalAkumulasiPosition] = $this->formatAngka($totalAnnualEba);
-}
-
-$rows[] = $rowTotalEBA;
+        
+        // Reset totalQuarterIndex untuk baris total
+        $totalQuarterIndex = 0;
+        $totalQuarterPenjualan = [];
+        $totalQuarterEBABulanan = [];
+        $totalQuarterEBA = [];
+        
+        // Hitung ulang total quarter
+        foreach ($targetMonths as $idx => $month) {
+            if (($idx + 1) % 3 == 0) {
+                $quarterStart = $targetMonths[$idx-2];
+                $quarterEnd = $month;
+                
+                $quarterSales = 0;
+                $quarterEBSum = 0;
+                for ($j = $idx-2; $j <= $idx; $j++) {
+                    $quarterSales += $totalSalesValues[$j];
+                    $quarterEBSum += $totalEbValues[$j];
+                }
+                
+                $totalQuarterPenjualan[$totalQuarterIndex] = $quarterSales;
+                $totalQuarterEBABulanan[$totalQuarterIndex] = $quarterEBSum;
+                
+                $totalEbFromQuarter = $this->calculateEB($quarterSales);
+                $totalEba = $totalEbFromQuarter - $quarterEBSum;
+                if ($totalEba < 0) $totalEba = 0;
+                $totalQuarterEBA[$totalQuarterIndex] = $totalEba;
+                
+                $totalQuarterIndex++;
+            }
+        }
+        
+        // ========== TOTAL KESELURUHAN ==========
+        $rows[] = [];
+        $rows[] = ['TOTAL KESELURUHAN'];
+        
+        // BARIS 1: TOTAL PENJUALAN
+        $rowTotalSales = ['Total Penjualan'];
+        $quarterIdx = 0;
+        for ($i = 0; $i < count($totalSalesValues); $i++) {
+            $rowTotalSales[] = $this->formatAngka($totalSalesValues[$i]);
+            if (($i + 1) % 3 == 0) {
+                // Ini adalah kolom akumulasi per 3 bulan
+                if (isset($totalQuarterPenjualan[$quarterIdx])) {
+                    $rowTotalSales[] = $this->formatAngka($totalQuarterPenjualan[$quarterIdx]);
+                } else {
+                    $rowTotalSales[] = '';
+                }
+                $quarterIdx++;
+            }
+        }
+        if (!$quarterNum) {
+            $totalAnnualSales = array_sum($totalSalesValues);
+            $rowTotalSales[] = $this->formatAngka($totalAnnualSales);
+        }
+        $rows[] = $rowTotalSales;
+        
+        // BARIS 2: TOTAL EB
+        $rowTotalEB = ['Total EB'];
+        $quarterIdx = 0;
+        for ($i = 0; $i < count($totalEbValues); $i++) {
+            $rowTotalEB[] = $this->formatAngka($totalEbValues[$i]);
+            if (($i + 1) % 3 == 0) {
+                // Kolom akumulasi per 3 bulan untuk EB kosong
+                $rowTotalEB[] = '';
+                $quarterIdx++;
+            }
+        }
+        if (!$quarterNum) {
+            $totalAnnualEbSum = array_sum($totalEbValues);
+            $rowTotalEB[] = $this->formatAngka($totalAnnualEbSum);
+        }
+        $rows[] = $rowTotalEB;
+        
+        // BARIS 3: TOTAL EBA
+        $rowTotalEBA = array_fill(0, count($headers), '');
+        $rowTotalEBA[0] = 'Total EBA';
+        
+        // Isi nilai EBA di posisi kolom akumulasi per 3 bulan
+        foreach ($akumulasiPositions as $pos => $colIndex) {
+            if (isset($totalQuarterEBA[$pos])) {
+                $rowTotalEBA[$colIndex] = $this->formatAngka($totalQuarterEBA[$pos]);
+            }
+        }
+        
+        // Isi Total Akumulasi Tahunan
+        if (!$quarterNum && isset($totalAkumulasiPosition)) {
+            $totalAnnualSalesSum = array_sum($totalSalesValues);
+            $totalAnnualEbSum = array_sum($totalEbValues);
+            $totalAnnualEba = $this->calculateEB($totalAnnualSalesSum) - $totalAnnualEbSum;
+            if ($totalAnnualEba < 0) $totalAnnualEba = 0;
+            $rowTotalEBA[$totalAkumulasiPosition] = $this->formatAngka($totalAnnualEba);
+        }
+        
+        $rows[] = $rowTotalEBA;
         
         return $rows;
     }

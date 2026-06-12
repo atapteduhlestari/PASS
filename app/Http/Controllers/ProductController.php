@@ -15,7 +15,7 @@ class ProductController extends Controller
 
 public function index(Request $request)
 {
-    $query = Product::with(['category', 'unitData']);
+    $query = Product::with(['categories', 'unitData']); // Ubah 'category' menjadi 'categories'
 
     // Filter pencarian
     if ($request->filled('search')) {
@@ -31,16 +31,27 @@ public function index(Request $request)
         $query->where('tipe_produk', $request->tipe);
     }
 
-    // Filter kategori
+    // Filter kategori (multiple categories)
     if ($request->filled('kategori')) {
-        $query->where('kategori_id', $request->kategori);
+        $query->whereHas('categories', function($q) use ($request) {
+            $q->where('category_id', $request->kategori);
+        });
+    }
+
+    // AMBIL NILAI PER_PAGE dari request (default 10)
+    $perPage = $request->input('per_page', 10);
+    
+    // Validasi per_page hanya boleh 10, 25, 50, 100
+    $allowedPerPage = [10, 25, 50, 100];
+    if (!in_array($perPage, $allowedPerPage)) {
+        $perPage = 10;
     }
 
     // PENTING: Simpan filter ke session atau gunakan query string
-    $products = $query->latest()->paginate(10);
+    $products = $query->latest()->paginate($perPage);
     
-    // Tambahkan query string ke pagination links
-    $products->appends($request->only(['search', 'tipe', 'kategori']));
+    // Tambahkan query string ke pagination links (termasuk per_page)
+    $products->appends($request->only(['search', 'tipe', 'kategori', 'per_page']));
 
     // Jika request AJAX
     if ($request->ajax()) {
@@ -79,7 +90,17 @@ private function renderTableRows($products)
                     </div>';
         }
         
-        $tipeClass = $product->tipe_produk == 'barang' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700';
+        $tipeClass = $product->tipe_produk == 'main' ? 'bg-blue-100 text-blue-700' : 
+                    ($product->tipe_produk == 'aksesoris' ? 'bg-green-100 text-green-700' : 'bg-purple-100 text-purple-700');
+        
+        // Tampilkan multiple categories
+        $categoriesHtml = '';
+        foreach ($product->categories as $cat) {
+            $categoriesHtml .= '<span class="inline-block px-1.5 py-0.5 text-xs rounded-full bg-indigo-50 text-indigo-700 mr-1 mb-1">' . e($cat->category_name) . '</span>';
+        }
+        if (empty($categoriesHtml)) {
+            $categoriesHtml = '<span class="text-gray-400 text-xs">-</span>';
+        }
         
         $html .= '</td>
             <td class="px-4 py-3 font-mono text-xs text-gray-600">' . e($product->kode_produk) . '</td>
@@ -90,7 +111,11 @@ private function renderTableRows($products)
                     ' . ucfirst($product->tipe_produk) . '
                 </span>
             </td>
-            <td class="px-4 py-3 text-gray-600">' . e($product->category->category_name ?? '-') . '</td>
+            <td class="px-4 py-3">
+                <div class="flex flex-wrap gap-1">
+                    ' . $categoriesHtml . '
+                </div>
+            </td>
             <td class="px-4 py-3 text-gray-600">' . e($product->unitData->unit_name ?? '-') . '</td>
             <td class="px-4 py-3 text-right font-medium text-gray-800">' . number_format($product->harga_price_list, 0, ',', '.') . '</td>
             <td class="px-4 py-3 text-center">
@@ -123,7 +148,9 @@ private function renderTableRows($products)
                     </form>';
         }
         
-        $html .= '</div></td></tr>';
+        $html .= '</div>
+            </td>
+        </tr>';
     }
     
     if ($products->isEmpty()) {
@@ -200,16 +227,11 @@ $allAccessories = Product::with('unitData')
     $hargaPriceList = (int) str_replace('.', '', $hargaPriceList);
     $hargaPokokPembelian = (int) str_replace('.', '', $hargaPokokPembelian);
     
-    // MASUKKAN KEMBALI KE REQUEST
-    $request->merge([
-        'harga_price_list' => $hargaPriceList,
-        'harga_pokok_pembelian' => $hargaPokokPembelian
-    ]);
-    
     // validasi request
     $validated = $request->validate([
         'kode_produk'            => 'required|string|max:50|unique:products,kode_produk',
-        'kategori_id'            => 'required|exists:categories,id',
+        'category_ids'           => 'required|array|min:1', // minimal 1 kategori
+        'category_ids.*'         => 'exists:categories,id',
         'tipe_produk'            => 'required|in:main,aksesoris,services',
         'parameter_produk_id'    => 'nullable|exists:mst_paramater,id',
         'nama_produk'            => 'required|string|max:255',
@@ -223,25 +245,45 @@ $allAccessories = Product::with('unitData')
         'photos.*'               => 'image|max:5120',
     ]);
     
-    // fallback untuk kolom NOT NULL
-    $validated['unit_id'] = $validated['unit_id'] ?? ($validated['tipe_produk'] === 'main' ? 1 : null);
-    $validated['harga_hpp']  = $validated['harga_pokok_pembelian'] ?? 0;
-    $validated['harga_jual'] = $validated['harga_price_list'] ?? 0;
+    // Ambil kategori pertama sebagai kategori_id (untuk kolom lama)
+$firstCategoryId = $validated['category_ids'][0] ?? null;
+
+    // Siapkan data untuk create
+    $data = [
+        'kode_produk' => $validated['kode_produk'],
+        'tipe_produk' => $validated['tipe_produk'],
+        'nama_produk' => $validated['nama_produk'],
+        'kategori_id' => $firstCategoryId,
+        'unit_id' => $validated['unit_id'] ?? ($validated['tipe_produk'] === 'main' ? 1 : null),
+        'harga_price_list' => $hargaPriceList,
+        'harga_pokok_pembelian' => $hargaPokokPembelian,
+        'harga_hpp' => $hargaPokokPembelian ?? 0,
+        'harga_jual' => $hargaPriceList ?? 0,
+        'spesifikasi_produk' => $validated['spesifikasi_produk'] ?? null,
+        'deskripsi_produk' => $validated['deskripsi_produk'] ?? null,
+        'parameter_produk_id' => $validated['parameter_produk_id'] ?? null,
+    ];
     
-    // simpan foto
-    if ($request->hasFile('photo_produk')) {
-        $validated['photo_produk'] = $request->file('photo_produk')->store('products', 'public');
-    }
-    
-    if ($request->filled('tipe_produk')) {
+    // Set parameter_produk_id berdasarkan tipe_produk jika tidak diisi
+    if (empty($data['parameter_produk_id']) && $request->filled('tipe_produk')) {
         $parameter = ParameterProduk::where('jenis_produk', $request->tipe_produk)->first();
         if ($parameter) {
-            $validated['parameter_produk_id'] = $parameter->id;
+            $data['parameter_produk_id'] = $parameter->id;
         }
     }
     
+    // simpan foto utama
+    if ($request->hasFile('photo_produk')) {
+        $data['photo_produk'] = $request->file('photo_produk')->store('products', 'public');
+    }
+    
     // simpan ke database
-    $product = Product::create($validated);
+    $product = Product::create($data);
+    
+    // SYNC CATEGORIES (many-to-many)
+    if ($request->has('category_ids')) {
+        $product->categories()->sync($request->category_ids);
+    }
     
     // SIMPAN FOTO DETAIL (jika ada)
     if ($request->hasFile('photos')) {
@@ -287,8 +329,8 @@ $allAccessories = Product::with('unitData')
         }
     }
     
-  return redirect()->route('admin.products.show', $product->slug)
-    ->with('success', 'Produk berhasil ditambahkan');
+    return redirect()->route('admin.products.show', $product->slug)
+        ->with('success', 'Produk berhasil ditambahkan');
 }
 
     public function edit(Product $product)
@@ -320,7 +362,7 @@ $allAccessories = Product::with('unitData')
 
 
 
-   public function update(Request $request, Product $product)
+  public function update(Request $request, Product $product)
 {
     // AMBIL DATA ASLI
     $hargaPriceList = $request->input('harga_price_list');
@@ -330,22 +372,17 @@ $allAccessories = Product::with('unitData')
     $hargaPriceList = (int) str_replace('.', '', $hargaPriceList);
     $hargaPokokPembelian = (int) str_replace('.', '', $hargaPokokPembelian);
     
-    // MASUKKAN KEMBALI KE REQUEST (INI PENTING!)
+    // MASUKKAN KEMBALI KE REQUEST
     $request->merge([
         'harga_price_list' => $hargaPriceList,
         'harga_pokok_pembelian' => $hargaPokokPembelian
     ]);
     
-    // DEBUG: cek hasil konversi
-    \Log::info('Converted prices:', [
-        'harga_price_list' => $hargaPriceList,
-        'harga_pokok_pembelian' => $hargaPokokPembelian
-    ]);
-    
-    // VALIDASI (sekarang menggunakan nilai yang sudah dikonversi)
+    // VALIDASI (dengan multiple categories)
     $validated = $request->validate([
         'kode_produk'            => 'required|string|max:50|unique:products,kode_produk,' . $product->id,
-        'kategori_id'            => 'required|exists:categories,id',
+        'category_ids'           => 'required|array|min:1', // multiple categories
+        'category_ids.*'         => 'exists:categories,id',
         'tipe_produk'            => 'required|in:main,aksesoris,services',
         'parameter_produk_id'    => 'nullable|exists:mst_paramater,id',
         'nama_produk'            => 'required|string|max:255',
@@ -358,29 +395,54 @@ $allAccessories = Product::with('unitData')
         'photos'                 => 'nullable|array|max:4',
         'photos.*'               => 'image|max:5120',
     ]);
+
+    // ✅ Ambil kategori pertama untuk kolom kategori_id (backward compatibility)
+    $firstCategoryId = $validated['category_ids'][0] ?? $product->kategori_id;
     
-    // fallback value untuk kolom NOT NULL
-    $validated['unit_id'] = $validated['unit_id'] ?? ($validated['tipe_produk'] === 'main' ? 1 : null);
-    $validated['harga_hpp']  = $validated['harga_pokok_pembelian'] ?? 0;
-    $validated['harga_jual'] = $validated['harga_price_list'] ?? 0;
+    // ✅ Siapkan data untuk update (termasuk kategori_id)
+    $updateData = [
+        'kode_produk' => $validated['kode_produk'],
+        'tipe_produk' => $validated['tipe_produk'],
+        'nama_produk' => $validated['nama_produk'],
+        'kategori_id' => $firstCategoryId, // ✅ TAMBAHKAN INI
+        'unit_id' => $validated['unit_id'] ?? ($validated['tipe_produk'] === 'main' ? 1 : null),
+        'harga_price_list' => $validated['harga_price_list'] ?? 0,
+        'harga_pokok_pembelian' => $validated['harga_pokok_pembelian'] ?? 0,
+        'harga_hpp' => $validated['harga_pokok_pembelian'] ?? 0,
+        'harga_jual' => $validated['harga_price_list'] ?? 0,
+        'spesifikasi_produk' => $validated['spesifikasi_produk'] ?? null,
+        'deskripsi_produk' => $validated['deskripsi_produk'] ?? null,
+        'parameter_produk_id' => $validated['parameter_produk_id'] ?? null,
+    ];
     
+    // Hapus 'category_ids' dari validasi (sudah diproses terpisah)
+    $categoryIds = $validated['category_ids'] ?? [];
+    
+    // Handle foto utama
     if ($request->hasFile('photo_produk')) {
-        // Hapus foto lama jika ada
         if ($product->photo_produk) {
             \Storage::disk('public')->delete($product->photo_produk);
         }
-        $validated['photo_produk'] = $request->file('photo_produk')->store('products', 'public');
+        $updateData['photo_produk'] = $request->file('photo_produk')->store('products', 'public');
     }
     
+    // Handle parameter produk berdasarkan tipe
     if ($request->filled('tipe_produk')) {
         $parameter = ParameterProduk::where('jenis_produk', $request->tipe_produk)->first();
         if ($parameter) {
-            $validated['parameter_produk_id'] = $parameter->id;
+            $updateData['parameter_produk_id'] = $parameter->id;
         }
     }
     
-    $product->update($validated);
+    // ✅ Update produk
+    $product->update($updateData);
     
+    // ✅ SYNC CATEGORIES (many-to-many)
+    if (!empty($categoryIds)) {
+        $product->categories()->sync($categoryIds);
+    }
+    
+    // SIMPAN FOTO DETAIL (jika ada)
     if ($request->hasFile('photos')) {
         foreach ($request->file('photos') as $file) {
             if ($file) {
@@ -393,51 +455,43 @@ $allAccessories = Product::with('unitData')
         }
     }
     
-   // update accessories - versi untuk mengizinkan semua tipe
-if ($product->tipe_produk === 'main') {
-    $allIds = [];
-    
-    // Ambil dari accessories (termasuk main, aksesoris, services)
-    if ($request->filled('accessories')) {
-        $accessoryIds = collect($request->accessories)
-            ->pluck('accessory_id')
-            ->filter()
-            ->unique()
-            ->values()
-            ->toArray();
-        $allIds = array_merge($allIds, $accessoryIds);
+    // Update accessories - untuk tipe main
+    if ($product->tipe_produk === 'main') {
+        $allIds = [];
+        
+        if ($request->filled('accessories')) {
+            $accessoryIds = collect($request->accessories)
+                ->pluck('accessory_id')
+                ->filter()
+                ->unique()
+                ->values()
+                ->toArray();
+            $allIds = array_merge($allIds, $accessoryIds);
+        }
+        
+        if ($request->filled('services')) {
+            $serviceIds = collect($request->services)
+                ->pluck('accessory_id')
+                ->filter()
+                ->unique()
+                ->values()
+                ->toArray();
+            $allIds = array_merge($allIds, $serviceIds);
+        }
+        
+        $allIds = array_unique($allIds);
+        $product->accessories()->sync($allIds);
     }
     
-    // Ambil dari services
-    if ($request->filled('services')) {
-        $serviceIds = collect($request->services)
-            ->pluck('accessory_id')
-            ->filter()
-            ->unique()
-            ->values()
-            ->toArray();
-        $allIds = array_merge($allIds, $serviceIds);
-    }
-    
-    $allIds = array_unique($allIds);
-    
-    // Log untuk debugging
-    \Log::info('All IDs to sync (including main products):', $allIds);
-    
-    // Sync ke database
-    $product->accessories()->sync($allIds);
-    
-    \Log::info('Sync completed for product ' . $product->id);
-}
-    
-   return redirect()->route('admin.products.show', $product->slug)
-            ->with('success', 'Produk berhasil diupdate');
+    return redirect()->route('admin.products.show', $product->slug)
+        ->with('success', 'Produk berhasil diupdate');
 }
 
     public function show(Product $product)
     {
         $product->load([
             'category',
+            'categories',
             'unitData',
             'photos',
             'accessories'

@@ -10,6 +10,8 @@ use App\Models\Penawaran;
 use App\Models\Product;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
+use App\Models\SalesOrderTracking;
+use App\Models\SalesOrderPhoto;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,13 +42,18 @@ public function index(Request $request)
     if ($user->isAdmin()) {
         // Admin: lihat semua SO (tidak ada filter)
         
-    } elseif ($user->isSbu()) {
-        // SBU: lihat SO milik partner binaannya + SO yang dibuat sendiri
+      } elseif ($user->isSbu()) {
+        // ✅ PERBAIKAN: SBU lihat SO yang berhubungan dengan binaannya
         $query->where(function ($q) use ($user) {
-            // Kondisi 1: Partner biasa binaan SBU (termasuk partner_temporary? Terserah kebijakan)
+            // Kondisi 1: SO milik partner binaan SBU (partner biasa)
             $q->where('partners.sbu_koordinator_id', $user->sbu_id)
-              // Kondisi 2: SO yang dibuat langsung oleh SBU
-              ->orWhere('sales_orders.user_create', $user->id);
+              // Kondisi 2: SO yang dibuat oleh SBU sendiri
+              ->orWhere('sales_orders.user_create', $user->id)
+              // ✅ TAMBAHKAN: SO yang dibuat oleh Admin Pusat (user_create adalah admin)
+              ->orWhere(function($subQuery) use ($user) {
+                  $subQuery->whereNull('partners.sbu_koordinator_id') // Admin tidak punya partner
+                           ->orWhere('partners.sbu_koordinator_id', $user->sbu_id);
+              });
         });
         
     } elseif ($user->isPartner()) {
@@ -408,7 +415,7 @@ if ($nomorProyek) {
     /**
      * Show the form for editing the specified sales order.
      */
-    public function edit($slug)
+   public function edit($slug)
 {
     if (!Auth::user()->isAdmin() && !Auth::user()->isPartner() && !Auth::user()->isSbu()) {
         abort(403, 'Unauthorized action.');
@@ -417,7 +424,6 @@ if ($nomorProyek) {
     $user = Auth::user();
 
     $salesOrder = SalesOrder::with(['items', 'creator', 'updater', 'pipeline'])
-        // ->filterByUserRole($user)
         ->where('slug', $slug)
         ->firstOrFail();
 
@@ -471,7 +477,14 @@ if ($nomorProyek) {
     $userRole = $user->role;
     $statusList = SalesOrder::getStatusList();
 
-    // ===== TAMBAHKAN INI =====
+    // 🔥 AMBIL DATA PENAWARAN
+    $penawaranData = null;
+    if ($salesOrder->no_penawaran) {
+        $penawaranData = \App\Models\Penawaran::where('no_penawaran', $salesOrder->no_penawaran)
+            ->with(['customer'])
+            ->first();
+    }
+
     $salesOrderData = [
         'nomor_ref_pelanggan' => $salesOrder->nomor_ref_pelanggan,
         'no_penawaran' => $salesOrder->no_penawaran,
@@ -510,8 +523,9 @@ if ($nomorProyek) {
         'customers',
         'mainProducts',
         'pipelines',
-        'salesOrderData',      // ← TAMBAHKAN
-        'itemsFromSalesOrder'  // ← TAMBAHKAN
+        'salesOrderData',
+        'itemsFromSalesOrder',
+        'penawaranData'  // ← TAMBAHKAN INI
     ));
 }
 
@@ -720,64 +734,92 @@ if ($nomorProyek) {
             'jasa_pengiriman' => 'nullable|string|max:255',
             'nomor_bpb' => 'nullable|string|max:255',
             'alasan' => 'required_if:status,canceled|nullable|string|max:255',
+            'rencana_tanggal_kirim' => 'nullable|date', // untuk tracking
+            'foto_packing.*' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'keterangan_packing' => 'nullable|string',
+            'foto_pengiriman.*' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'keterangan_pengiriman' => 'nullable|string',
         ]);
     }
 
     $newStatus = $request->status;
+    
+    // =====================================================
+    // 1. UPDATE sales_orders (nomor_resi, jasa_pengiriman, nomor_bpb)
+    // =====================================================
     $salesOrder->status = $newStatus;
     $salesOrder->user_update = $user->id;
     
     if ($user->isAdmin() || $user->isSbu()) {
-        $salesOrder->nomor_resi = $request->nomor_resi ?? null;
-        $salesOrder->jasa_pengiriman = $request->jasa_pengiriman ?? null;
-        $salesOrder->nomor_bpb = $request->nomor_bpb ?? null;
-        
-        if ($newStatus == 'canceled') {
-            $salesOrder->alasan = $request->alasan ?? null;
-        } else {
-            $salesOrder->alasan = null;
-        }
+        $salesOrder->nomor_resi = $request->nomor_resi ?? $salesOrder->nomor_resi;
+        $salesOrder->jasa_pengiriman = $request->jasa_pengiriman ?? $salesOrder->jasa_pengiriman;
+        $salesOrder->nomor_bpb = $request->nomor_bpb ?? $salesOrder->nomor_bpb;
     }
     
     $salesOrder->save();
-
-    if ($newStatus == 'canceled') {
+    
+    // =====================================================
+    // 2. BUAT TRACKING DI sales_order_tracking
+    // =====================================================
+    $trackingData = [
+        'sales_order_id' => $salesOrder->id,
+        'status_so' => $newStatus,
+        'keterangan' => null,
+        'rencana_tanggal_kirim' => $request->tanggal_pengiriman ?? null,
+        'created_by' => $user->id,
+    ];
+    
+    // Set keterangan berdasarkan status
+    if ($newStatus == 'packing') {
+        $trackingData['keterangan'] = $request->keterangan_packing;
+        $tracking = \App\Models\SalesOrderTracking::create($trackingData);
+        
+        // Upload foto packing
+        if ($request->hasFile('foto_packing')) {
+            foreach ($request->file('foto_packing') as $file) {
+                $path = $file->store('sales-order/foto-packing', 'public');
+                \App\Models\SalesOrderPhoto::create([
+                    'sales_order_tracking_id' => $tracking->id,
+                    'url_foto' => $path,
+                    'keterangan_foto' => $request->keterangan_packing ?? 'Foto Packing',
+                ]);
+            }
+        }
+    }
+    elseif ($newStatus == 'on_shipment') {
+        $trackingData['keterangan'] = $request->keterangan_pengiriman;
+        $tracking = \App\Models\SalesOrderTracking::create($trackingData);
+        
+        // Upload foto pengiriman
+        if ($request->hasFile('foto_pengiriman')) {
+            foreach ($request->file('foto_pengiriman') as $file) {
+                $path = $file->store('sales-order/foto-pengiriman', 'public');
+                \App\Models\SalesOrderPhoto::create([
+                    'sales_order_tracking_id' => $tracking->id,
+                    'url_foto' => $path,
+                    'keterangan_foto' => $request->keterangan_pengiriman ?? 'Foto Pengiriman',
+                ]);
+            }
+        }
+    }
+    elseif ($newStatus == 'completed') {
+        $trackingData['keterangan'] = 'Sales Order selesai/delivered';
+        \App\Models\SalesOrderTracking::create($trackingData);
+    }
+    elseif ($newStatus == 'canceled') {
+        $trackingData['keterangan'] = $request->alasan;
+        \App\Models\SalesOrderTracking::create($trackingData);
+        
         // Update Item Request
         \App\Models\ItemRequest::where('nomor_ref_so', $salesOrder->nomor_so)
             ->update([
                 'status' => 'canceled',
                 'user_update' => $user->id,
             ]);
-        
-        // ===== UPDATE PIPELINE STATUS MENJADI LOSE =====
-        $nomorProyek = $salesOrder->nomor_proyek;
-        
-        if ($nomorProyek) {
-            $pipeline = \App\Models\MstPipeline::where('pipeline_code', $nomorProyek)->first();
-            
-            if ($pipeline) {
-                if ($pipeline->projectreg_id) {
-                    // Update semua pipeline dengan projectreg_id yang sama
-                    \App\Models\MstPipeline::where('projectreg_id', $pipeline->projectreg_id)
-                        ->update([
-                            'pipeline_status' => 'lose',
-                            'update_at' => now(),
-                        ]);
-                } else {
-                    // Update pipeline ini saja
-                    $pipeline->update([
-                        'pipeline_status' => 'lose',
-                        'update_at' => now(),
-                    ]);
-                }
-                
-                \Log::info('Pipeline status diupdate menjadi lose karena SO dibatalkan', [
-                    'sales_order_no' => $salesOrder->nomor_so,
-                    'pipeline_code' => $nomorProyek,
-                    'alasan' => $request->alasan
-                ]);
-            }
-        }
+    }
+    else {
+        // Status lain (down_payment, full_payment, dll)
+        \App\Models\SalesOrderTracking::create($trackingData);
     }
 
     return redirect()->route($this->getRoutePrefix() . '.sales-orders.show', $slug)
@@ -1565,4 +1607,39 @@ public function uploadDocument(Request $request, $slug)
             'itemsFromPenawaran'  // Tambahkan ini
         ));
     }
+   public function updateRencanaPengiriman(Request $request, SalesOrder $salesOrder)
+{
+    $request->validate([
+        'rencana_tanggal_kirim' => 'required|date|after_or_equal:today',
+        'notes_pengiriman' => 'nullable|string|max:1000',
+    ]);
+    
+    // 1. Buat tracking baru
+    $tracking = SalesOrderTracking::create([
+        'sales_order_id' => $salesOrder->id,
+        'status_so' => 'preparetion',
+        'keterangan' => $request->notes_pengiriman,
+        'rencana_tanggal_kirim' => $request->rencana_tanggal_kirim,
+        'created_by' => auth()->id(),
+    ]);
+    
+    // 2. Update status di sales_orders (opsional, untuk akses cepat)
+    $salesOrder->update([
+        'status' => 'preparetion',
+    ]);
+    
+    // 3. Jika ada foto yang diupload
+    if ($request->hasFile('foto')) {
+        foreach ($request->file('foto') as $file) {
+            $path = $file->store('sales-order-fotos', 'public');
+            SalesOrderPhoto::create([
+                'sales_order_tracking_id' => $tracking->id,
+                'url_foto' => $path,
+                'keterangan_foto' => 'Rencana pengiriman - preparation',
+            ]);
+        }
+    }
+    
+    return redirect()->back()->with('success', 'Rencana pengiriman disimpan, status berhasil diupdate ke Preparation');
+}
 }

@@ -1897,6 +1897,10 @@
                     <label class="form-label">PIC (Person In Charge) <span class="req">*</span></label>
                     <input type="text" id="customer_pic" class="form-control" required>
                 </div>
+                <div class="form-group">
+                    <label class="form-label">Tanggal Lahir</label>
+                    <input type="date" id="tgl_lahir" class="form-control">
+                </div>
                 
                 <div class="form-group">
                     <label class="form-label">Type <span class="req">*</span></label>
@@ -3650,6 +3654,7 @@ async function saveCustomer(event) {
     // Ambil nilai dari form
     const companyName = document.getElementById('customer_name')?.value;
     const customerName = document.getElementById('customer_pic')?.value;
+      const tglLahir = document.getElementById('tgl_lahir')?.value;
     const customerTypeId = document.getElementById('customer_type')?.value;
     const npwp = document.getElementById('customer_npwp')?.value;
     const email = document.getElementById('customer_email')?.value;
@@ -3729,6 +3734,7 @@ async function saveCustomer(event) {
     const formData = new FormData();
     formData.append('company_name', companyName);
     formData.append('customer_name', customerName);
+    formData.append('tgl_lahir', tglLahir);
     formData.append('customer_type_id', customerTypeId);
     formData.append('partner_id', partnerId);
     formData.append('npwp', npwp || '');

@@ -149,22 +149,28 @@
                 <!-- INPUT CUSTOMER -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Nama Perusahaan *</label>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Nama Perusahaan <span class="text-red-500">*</span></label>
                         <input type="text" name="company_name"
                             value="{{ old('company_name', $customer->company_name) }}"
                             class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>
                     </div>
 
                     <div>
-                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Nama Customer *</label>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Nama Customer <span class="text-red-500">*</span></label>
                         <input type="text" name="customer_name"
                             value="{{ old('customer_name', $customer->customer_name) }}"
+                            class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Tanggal Lahir ( Opsional )</label>
+                        <input type="date" name="tgl_lahir"
+                            value="{{ old('tgl_lahir', $customer->tgl_lahir) }}"
                             class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>
                     </div>
 
                     <!-- DROPDOWN KATEGORI -->
                     <div>
-                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Kategori *</label>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Kategori <span class="text-red-500">*</span></label>
                         <select id="category"
                             class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500">
                             <option value="">-- Pilih Kategori --</option>
@@ -179,7 +185,7 @@
 
                     <!-- DROPDOWN TIPE -->
                     <div>
-                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Tipe Kategori *</label>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Tipe Kategori <span class="text-red-500">*</span></label>
                         <select name="customer_type_id" id="customer_type_id"
                             class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>
                             @foreach($types as $type)
@@ -192,14 +198,14 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Email *</label>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Email <span class="text-red-500">*</span></label>
                         <input type="email" name="email"
                             value="{{ old('email', $customer->email) }}"
                             class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>
                     </div>
 
                     <div>
-                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">No. HP *</label>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">No. HP <span class="text-red-500">*</span></label>
                         <input type="tel" name="phone"
                             value="{{ old('phone', $customer->phone) }}"
                             class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>
@@ -216,7 +222,7 @@
                     </div>
 
                     <div class="col-span-1 sm:col-span-2">
-                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Alamat *</label>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Alamat <span class="text-red-500">*</span></label>
                         <textarea name="address" rows="3"
                             class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>{{ old('address', $customer->address) }}</textarea>
                     </div>

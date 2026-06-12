@@ -8,6 +8,8 @@ use App\Http\Controllers\ProdukHppController;
 use App\Http\Controllers\OrderSalesTrackingController;
 use App\Http\Controllers\PipelinePFController;
 use App\Http\Controllers\PipelineStageController;
+use App\Http\Controllers\PerhitunganNilaiProduk\IkoArmourshieldController; 
+use App\Http\Controllers\DocumentationController;
 use App\Models\Partner;
 use App\Models\SbuKoordinator; 
 use Illuminate\Support\Facades\Auth;
@@ -776,6 +778,8 @@ Route::get('/penawaran/{penawaran:slug}/generate-so', [App\Http\Controllers\Pena
 | PROJECT REGISTER ROUTES
 |--------------------------------------------------------------------------
 */
+Route::delete('/admin-proyek/projects/{slug}', [ProjectRegisterController::class, 'destroy'])
+    ->name('admin-proyek.projects.destroy');
 
 Route::middleware(['auth', 'role:admin_proyek|admin_pusat'])
     ->prefix('admin-proyek')
@@ -787,6 +791,7 @@ Route::middleware(['auth', 'role:admin_proyek|admin_pusat'])
  Route::resource('projects', ProjectRegisterController::class)->parameters([
     'projects' => 'project:slug'
 ]);
+
  Route::resource('sbu', SbuKoordinatorController::class);
   Route::prefix('master')->group(function () {
             Route::get('/wilayah', [WilayahIndoController::class, 'index'])->name('wilayah.index');
@@ -1283,7 +1288,24 @@ Route::post('/customers/transfer', function(Request $request) {
 Route::get('/pipeline/activity/{id}/edit', [PipelineController::class, 'editActivity'])->name('pipeline.activity.edit');
 Route::put('/pipeline/activity/{id}', [PipelineController::class, 'updateActivity'])->name('pipeline.activity.update');
 
-Route::get('/sbu/dashboard-data', [App\Http\Controllers\Sbu\DashboardController::class, 'getDashboardData'])->name('sbu.dashboard.data')->middleware('auth');
+Route::get('/sbu/dashboard-data', [App\Http\Controllers\Sbu\DashboardController::class, 'getData'])->name('sbu.dashboard.data')->middleware('auth');
     Route::get('ajax/customers-by-partner/{partnerId}', [PipelineController::class, 'getCustomersByPartner']);
-    
-    
+    Route::put('/sales-order/{salesOrder}/update-rencana-pengiriman', [SalesOrderController::class, 'updateRencanaPengiriman'])
+    ->name('sales-order.update-rencana-pengiriman');
+    Route::get('/order-sales-tracking/detail/{slug}', [OrderSalesTrackingController::class, 'getDetail'])
+    ->name('order-sales-tracking.detail');
+    Route::get('/partner/laba-rugi-data', [PartnerDashboardController::class, 'getLabaRugiData'])->name('partner.laba-rugi-data');
+Route::get('/admin/dashboard-data', [App\Http\Controllers\Admin\DashboardController::class, 'getDashboardData'])->name('admin.dashboard.data');
+Route::post('/projectreg/request', [ProjectRegisterController::class, 'storeRequest'])
+    ->name('projectreg.request.store');
+    Route::get('/admin-proyek/projects/create-from-request/{requestId}', [ProjectRegisterController::class, 'createFromRequest'])
+    ->name('admin-proyek.projects.create-from-request');
+
+
+ Route::get('/perhitungan-luas', [PerhitunganLuasController::class, 'index'])->name('perhitungan-luas.index');
+Route::post('/perhitungan-luas/hitung', [PerhitunganLuasController::class, 'hitung'])->name('perhitungan-luas.hitung');
+Route::get('/get-products-by-brand/{brand}', [PerhitunganLuasController::class, 'getProductsByBrand']);
+Route::get('/get-accessories/{productId}', [PerhitunganLuasController::class, 'getAccessoriesByProduct']);
+Route::get('/hitung-qty-iko/{productId}', [PerhitunganLuasController::class, 'hitungQtyIko']);
+
+Route::get('/documentation', [DocumentationController::class, 'index'])->name('documentation.index');

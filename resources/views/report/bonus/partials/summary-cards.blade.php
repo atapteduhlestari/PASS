@@ -3,7 +3,7 @@
     <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-lg p-4 text-white">
         <div class="flex items-center justify-between">
             <div>
-                <p class="text-sm opacity-90">Total Sales Order</p>
+                <p class="text-sm opacity-90">Total Sales </p>
                 <p class="text-2xl font-bold">{{ number_format($reportData['summary']['total_so'], 0, ',', '.') }}</p>
             </div>
             <div class="bg-white bg-opacity-30 rounded-full p-3">
@@ -57,10 +57,6 @@
 <!-- Detail Summary -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
     <div class="bg-gray-50 rounded-lg p-3">
-        <div class="flex justify-between items-center text-sm">
-            <span class="text-gray-600">Total Price List:</span>
-            <span class="font-semibold">Rp {{ number_format($reportData['summary']['total_price_list'], 0, ',', '.') }}</span>
-        </div>
         <div class="flex justify-between items-center text-sm mt-2">
             <span class="text-gray-600">Total Setelah Diskon:</span>
             <span class="font-semibold">Rp {{ number_format($reportData['summary']['total_setelah_diskon'], 0, ',', '.') }}</span>
@@ -76,10 +72,10 @@
             <span class="font-semibold">Rp {{ number_format($reportData['summary']['total_ppn'], 0, ',', '.') }}</span>
         </div>
     </div>
-    <div class="bg-gray-50 rounded-lg p-3">
+    <!-- <div class="bg-gray-50 rounded-lg p-3">
         <div class="flex justify-between items-center text-sm">
             <span class="text-gray-600">Rata-rata GP / Bonus:</span>
             <span class="font-semibold">Rp {{ number_format($reportData['summary']['avg_gp'], 0, ',', '.') }}</span>
         </div>
-    </div>
+    </div> -->
 </div>

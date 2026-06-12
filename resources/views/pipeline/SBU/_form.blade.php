@@ -1607,7 +1607,7 @@
     {{-- BARIS 3: Estimasi Project Value, Luas Proyek (2 kolom) --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
         <div>
-            <label class="form-label">Estimasi Nilai Proyek</label>
+            <label class="form-label">Estimasi Nilai Proyek Keseluruhan</label>
             <div class="relative">
                 <input type="text" 
                        name="estimate_value" 
@@ -1838,7 +1838,7 @@
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
-                + Tambah Owner
+                Tambah Owner
             </button>
         </div>
         <div class="overflow-x-auto">
@@ -1867,7 +1867,7 @@
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
-                + Tambah Arsitek
+                Tambah Arsitek
             </button>
         </div>
         <div class="overflow-x-auto">
@@ -1896,7 +1896,7 @@
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
-                + Tambah Kontraktor
+                Tambah Kontraktor
             </button>
         </div>
         <div class="overflow-x-auto">
@@ -2261,6 +2261,11 @@
                 </div>
                 
                 <div class="form-group">
+                    <label class="form-label">Tanggal Lahir </label>
+                    <input type="date" id="tgl_lahir" class="form-control">
+                </div>
+                
+                <div class="form-group">
                     <label class="form-label">Type <span class="req">*</span></label>
                     <select id="customer_type" class="form-select" required>
                         <option value="">Pilih Type Customer</option>
@@ -2620,7 +2625,7 @@ function loadCustomerToModal() {
     
     if (!partnerId) {
         document.getElementById('customerModalBody').innerHTML = `
-            <tr><td colspan="7" class="modal-empty">Pilih partner terlebih dahulu</td>
+            <tr><td colspan="7" class="modal-empty">Tidak Ada Customer</td>
         `;
         return;
     }
@@ -4609,6 +4614,7 @@ async function saveCustomer(event) {
     // Ambil nilai dari form
     const companyName = document.getElementById('customer_name')?.value;
     const customerName = document.getElementById('customer_pic')?.value;
+     const tglLahir = document.getElementById('tgl_lahir')?.value;
     const customerTypeId = document.getElementById('customer_type')?.value;
     const npwp = document.getElementById('customer_npwp')?.value;
     const email = document.getElementById('customer_email')?.value;
@@ -4658,6 +4664,7 @@ async function saveCustomer(event) {
     const formData = new FormData();
     formData.append('company_name', companyName);
     formData.append('customer_name', customerName);
+    formData.append('tgl_lahir', tglLahir);
     formData.append('customer_type_id', customerTypeId);
     formData.append('partner_id', partnerId);
     formData.append('sbu_koordinator_id', sbuKoordinatorId || '');

@@ -1,11 +1,24 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Daftar Project Register
-            </h2>
+   <x-slot name="header">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        {{-- Judul & Deskripsi --}}
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-bold text-xl sm:text-2xl text-gray-800 leading-tight">
+                    Project Register
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-500 mt-0.5 hidden sm:block">
+                    Kelola dan pantau seluruh data project register
+                </p>
+            </div>
         </div>
-    </x-slot>
+    </div>
+</x-slot>
 
     <style>
         /* Searchable Dropdown Styles */
@@ -179,13 +192,22 @@
         }
     </style>
 
+  {{-- Tombol Tambah --}}
+
+         
+
+
     <div class="py-6">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
            <div class="flex justify-end mb-3">
-    <a href="{{ route('admin-proyek.projects.create') }}" 
-       class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition duration-200">
-        + Tambah Project
-    </a>
+      <a href="{{ route('admin-proyek.projects.create') }}" 
+               class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white text-sm font-medium rounded-xl transition-all duration-200 shadow-sm hover:shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span class="hidden sm:inline">Tambah Project</span>
+                <span class="sm:hidden">Tambah</span>
+            </a>
 </div>
             {{-- Filter Section --}}
             <div class="bg-white rounded-lg shadow-sm p-4 mb-6 border border-gray-200">
@@ -313,98 +335,80 @@
         let hasFilterApplied = false;
 
         function loadProjects() {
-            const search = document.getElementById('filter-search').value;
-            const wilayah = document.getElementById('filter-wilayah').value;
-            const tipe = document.getElementById('filter-tipe').value;
-            const collaboration = document.getElementById('filter-collaboration').value;
-            
-            // Cek apakah ada filter yang diterapkan
-            hasFilterApplied = !!(search || wilayah || tipe || collaboration);
-            
-            // Jika belum ada filter, tampilkan pesan
-            if (!hasFilterApplied) {
-                const tbody = document.getElementById('projects-table-body');
+    const search = document.getElementById('filter-search').value;
+    const wilayah = document.getElementById('filter-wilayah').value;
+    const tipe = document.getElementById('filter-tipe').value;
+    const collaboration = document.getElementById('filter-collaboration').value;
+    
+    // HAPUS pengecekan hasFilterApplied - selalu load data
+    // if (!hasFilterApplied) { ... } // HAPUS BLOK INI
+    
+    if (isLoading) return;
+    isLoading = true;
+    
+    // Show loading state
+    const tbody = document.getElementById('projects-table-body');
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="9" class="px-6 py-8 text-center text-gray-500">
+                <div class="flex justify-center items-center gap-2">
+                    <div class="loading-spinner"></div>
+                    <span>Memuat data...</span>
+                </div>
+            </td>
+        </tr>
+    `;
+    
+    $.ajax({
+        url: '{{ route("admin-proyek.projects.filter") }}',
+        type: 'GET',
+        data: {
+            search: search,
+            wilayah: wilayah,
+            tipe: tipe,
+            collaboration: collaboration,
+            page: currentPage
+        },
+        success: function(response) {
+            if (response.data && response.data.length > 0) {
+                renderProjectsTable(response.data);
+                renderPagination(response);
+                document.getElementById('pagination-links').classList.remove('hidden');
+            } else {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="9" class="empty-state">
                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
-                            <h3>Belum Ada Data</h3>
-                            <p>Silahkan pilih filter untuk menampilkan data project</p>
+                            <h3>Tidak Ada Data</h3>
+                            <p>Tidak ditemukan project dengan filter yang dipilih</p>
                         </td>
                     </tr>
                 `;
                 document.getElementById('pagination-links').classList.add('hidden');
-                return;
             }
-            
-            if (isLoading) return;
-            isLoading = true;
-            
-            // Show loading state
-            const tbody = document.getElementById('projects-table-body');
+        },
+        error: function(xhr) {
+            console.error('Error loading projects:', xhr);
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="9" class="px-6 py-8 text-center text-gray-500">
-                        <div class="flex justify-center items-center gap-2">
-                            <div class="loading-spinner"></div>
-                            <span>Memuat data...</span>
-                        </div>
+                    <td colspan="9" class="px-6 py-8 text-center text-red-500">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <p>Terjadi kesalahan saat memuat data</p>
+                        <p class="text-sm text-gray-400 mt-1">Silakan coba lagi</p>
                     </td>
                 </tr>
             `;
-            
-            $.ajax({
-                url: '{{ route("admin-proyek.projects.filter") }}',
-                type: 'GET',
-                data: {
-                    search: search,
-                    wilayah: wilayah,
-                    tipe: tipe,
-                    collaboration: collaboration,
-                    page: currentPage
-                },
-                success: function(response) {
-                    if (response.data && response.data.length > 0) {
-                        renderProjectsTable(response.data);
-                        renderPagination(response);
-                        document.getElementById('pagination-links').classList.remove('hidden');
-                    } else {
-                        tbody.innerHTML = `
-                            <tr>
-                                <td colspan="9" class="empty-state">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
-                                    <h3>Tidak Ada Data</h3>
-                                    <p>Tidak ditemukan project dengan filter yang dipilih</p>
-                                </td>
-                            </tr>
-                        `;
-                        document.getElementById('pagination-links').classList.add('hidden');
-                    }
-                },
-                error: function(xhr) {
-                    console.error('Error loading projects:', xhr);
-                    tbody.innerHTML = `
-                        <tr>
-                            <td colspan="9" class="px-6 py-8 text-center text-red-500">
-                                <svg class="w-12 h-12 mx-auto mb-3 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                <p>Terjadi kesalahan saat memuat data</p>
-                                <p class="text-sm text-gray-400 mt-1">Silakan coba lagi</p>
-                            </td>
-                        </tr>
-                    `;
-                    document.getElementById('pagination-links').classList.add('hidden');
-                },
-                complete: function() {
-                    isLoading = false;
-                }
-            });
+            document.getElementById('pagination-links').classList.add('hidden');
+        },
+        complete: function() {
+            isLoading = false;
         }
+    });
+}
 
        function renderProjectsTable(projects) {
     const tbody = document.getElementById('projects-table-body');
@@ -507,7 +511,7 @@
                         </a>
                         
                         {{-- Delete Button --}}
-                        <button onclick="deleteProject(${project.id})" 
+                       <button onclick="deleteProject('${project.slug}')" 
                                 class="inline-flex items-center gap-1 px-2 py-1.5 bg-red-50 text-red-600 rounded-md hover:bg-red-100 hover:text-red-700 transition-all duration-200"
                                 title="Hapus">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -588,10 +592,10 @@
             return div.innerHTML;
         }
 
-        function deleteProject(id) {
+        function deleteProject(slug) {
             if (confirm('Apakah Anda yakin ingin menghapus project ini?')) {
                 $.ajax({
-                    url: `/admin-proyek/projects/${id}`,
+                    url: `/admin-proyek/projects/${slug}`,
                     type: 'DELETE',
                     data: { _token: '{{ csrf_token() }}' },
                     success: function(response) {
@@ -608,32 +612,35 @@
         }
 
         // Event listeners
-        document.addEventListener('DOMContentLoaded', function() {
-            // Tidak load data otomatis, biarkan kosong
-            let searchTimeout;
-            document.getElementById('filter-search').addEventListener('keyup', function() {
-                clearTimeout(searchTimeout);
-                searchTimeout = setTimeout(() => {
-                    currentPage = 1;
-                    loadProjects();
-                }, 500);
-            });
-            
-            document.getElementById('filter-wilayah').addEventListener('change', function() {
-                currentPage = 1;
-                loadProjects();
-            });
-            
-            document.getElementById('filter-tipe').addEventListener('change', function() {
-                currentPage = 1;
-                loadProjects();
-            });
-            
-            document.getElementById('filter-collaboration').addEventListener('change', function() {
-                currentPage = 1;
-                loadProjects();
-            });
-        });
+       document.addEventListener('DOMContentLoaded', function() {
+    // Langsung load data saat halaman pertama kali dibuka
+    currentPage = 1;
+    loadProjects();
+    
+    let searchTimeout;
+    document.getElementById('filter-search').addEventListener('keyup', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            currentPage = 1;
+            loadProjects();
+        }, 500);
+    });
+    
+    document.getElementById('filter-wilayah').addEventListener('change', function() {
+        currentPage = 1;
+        loadProjects();
+    });
+    
+    document.getElementById('filter-tipe').addEventListener('change', function() {
+        currentPage = 1;
+        loadProjects();
+    });
+    
+    document.getElementById('filter-collaboration').addEventListener('change', function() {
+        currentPage = 1;
+        loadProjects();
+    });
+});
         // ========== SEARCHABLE DROPDOWN WILAYAH ==========
 (function() {
     const container = document.getElementById('wilayah-container');

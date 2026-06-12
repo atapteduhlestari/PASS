@@ -1299,7 +1299,7 @@
     {{-- BARIS 3: Estimasi Project Value, Luas Proyek (2 kolom) --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
         <div>
-            <label class="form-label">Estimasi Nilai Proyek</label>
+            <label class="form-label">Estimasi Nilai Proyek Keseluruhan</label>
             <div class="relative">
                 <input type="text" 
                        name="estimate_value" 
@@ -1745,242 +1745,6 @@
                     </button>
                 </div>
             </div>
-<!-- {{-- Pipeline Items --}}
-<div class="form-card">
-    <div class="form-section-header">
-        <div class="form-section-icon" style="background: #f1f5f9; color: #334155;">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-            </svg>
-        </div>
-        <div>
-            <h3 class="form-section-title">Pipeline Items</h3>
-            <p class="form-section-subtitle">Produk-produk dalam pipeline</p>
-        </div>
-    </div>
-    
-    <div class="overflow-x-auto">
-        <table class="items-table" id="items-table">
-            <thead>
-                 <tr>
-                    <th width="5%">No</th>
-                    <th width="8%">Kode</th>
-                    <th width="20%">Nama Produk</th>
-                    <th width="10%">Jenis Barang</th>
-                    <th width="8%">Price List</th>
-                    <th width="6%">Diskon %</th>
-                    <th width="8%">Diskon Rp</th>
-                    <th width="8%">HPP</th>
-                    <th width="6%">Qty</th>
-                    <th width="8%">Unit</th>
-                    <th width="10%">Jumlah</th>
-                    <th width="5%">Aksi</th>
-                 </tr>
-            </thead>
-            <tbody id="items-body">
-                {{-- Items akan ditambahkan via JavaScript --}}
-            </tbody>
-            <tfoot>
-                 <tr>
-                    <td colspan="10" class="text-right font-bold">SUBTOTAL</td>
-                    <td class="text-right font-bold" id="subtotal">Rp 0</td>
-                    <td></td>
-                 </tr>
-            </tfoot>
-        </table>
-    </div>
-    
-    <div class="mt-4">
-    {{-- TOMBOL TAMBAH ITEM DIHAPUS --}}
-    
-    {{-- Summary Section - Layout Vertikal --}}
-    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-2">
-        <div class="flex justify-end items-center mb-3">
-            <div class="w-64">
-                <div class="flex justify-between items-center py-2 border-t border-gray-200">
-                    <span class="text-sm text-gray-600">Diskon:</span>
-                    <div class="relative w-36">
-                        <input type="text" 
-                               name="diskon_display" 
-                               id="diskon_display"
-                               value="{{ old('diskon', 0) ? 'Rp ' . number_format(old('diskon', 0), 0, ',', '.') : 'Rp 0' }}"
-                               class="form-control w-full pl-8 text-right text-sm"
-                               style="height: 32px;"
-                               oninput="formatRupiahDiskon(this)"
-                               onkeyup="formatRupiahDiskon(this)">
-                        <input type="hidden" name="diskon" id="diskon" value="{{ old('diskon', 0) }}">
-                    </div>
-                </div>
-                <div class="flex justify-between items-center py-2 border-t border-gray-200">
-                    <span class="text-sm text-gray-600">PPN (11%):</span>
-                    <div class="relative w-36">
-                        <input type="text" 
-                               name="ppn_display" 
-                               id="ppn_display"
-                               value="Rp 0"
-                               class="form-control w-full text-right text-sm bg-gray-100"
-                               style="height: 32px;"
-                               readonly>
-                        <input type="hidden" name="ppn" id="ppn" value="0">
-                    </div>
-                </div>
-                <div class="flex justify-between items-center py-3 border-t-2 border-gray-300 mt-2">
-                    <span class="text-base font-bold text-gray-700">Total Harga:</span>
-                    <span class="text-xl font-bold text-blue-700" id="display-grand-total">Rp 0</span>
-                </div>
-            </div>
-        </div>
-    </div>
-</div> -->
-
-<!-- Modal untuk Pilih Produk -->
-<!-- <div class="so-modal-overlay" id="product-modal">
-    <div class="so-modal-box">
-        <div class="so-modal-header">
-            <h3>Pilih Produk</h3>
-            <button type="button" onclick="closeModal()" class="so-modal-close">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
-        
-        <div class="so-modal-body"> -->
-            <!-- Search dan Filter Section -->
-            <!-- <div class="modal-search-section">
-                <div style="display: flex; gap: 16px; align-items: center;">
-                    <div class="modal-search-wrapper">
-                        <span class="modal-search-icon">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                            </svg>
-                        </span>
-                        <input type="text" 
-                               id="modal-search"
-                               class="modal-search-input" 
-                               placeholder="Cari kode atau nama produk..."
-                               onkeyup="filterProducts()">
-                    </div>
-                    <div>
-                        <select id="modal-filter" class="modal-filter-select" onchange="filterProducts()">
-                            <option value="">Semua Tipe</option>
-                            <option value="main">Main</option>
-                            <option value="aksesoris">Aksesoris</option>
-                            <option value="jasa">Jasa</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-             -->
-            <!-- Table Container -->
-            <!-- <div class="modal-table-container">
-                <table class="modal-table">
-                    <thead>
-                        <tr>
-                            <th style="width: 15%">Kode</th>
-                            <th style="width: 35%">Nama Produk</th>
-                            <th style="width: 12%">Tipe</th>
-                            <th style="width: 10%">Satuan</th>
-                            <th style="width: 18%">Harga</th>
-                            <th style="width: 10%">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="product-list">
-                        @foreach($products as $product)
-                        <tr class="modal-product-row" 
-                            data-id="{{ $product->id }}"
-                            data-kode="{{ $product->kode_produk }}"
-                            data-nama="{{ $product->nama_produk }}"
-                            data-tipe="{{ $product->tipe_produk }}"
-                            data-kategori="{{ $product->category_name }}"
-                            data-satuan="{{ optional($product->unitData)->unit_name ?? '-' }}"
-                            data-harga="{{ $product->harga_price_list ?? $product->harga ?? 0 }}">
-                            <td style="font-weight: 500;">{{ $product->kode_produk }}</td>
-                            <td>{{ $product->nama_produk }}</td>
-                            <td>
-                                @if($product->tipe_produk == 'main')
-                                    <span class="badge badge-primary">Main</span>
-                                @elseif($product->tipe_produk == 'aksesoris')
-                                    <span class="badge badge-success">Aksesoris</span>
-                                @elseif($product->tipe_produk == 'jasa')
-                                    <span class="badge badge-warning">Jasa</span>
-                                @else
-                                    <span class="badge badge-default">{{ $product->tipe_produk }}</span>
-                                @endif
-                            </td>
-                            <td>{{ optional($product->unitData)->unit_name ?? '-' }}</td>
-                            <td style="font-weight: 600; color: #0f172a;">Rp {{ number_format($product->harga_price_list ?? $product->harga ?? 0, 0, ',', '.') }}</td>
-                            <td>
-                                <button type="button" class="modal-select-btn" onclick="selectProductFromModal(this)">
-                                    Pilih
-                                </button>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-                
-                @if(count($products) == 0)
-                <div class="modal-empty">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
-                    </svg>
-                    <p>Tidak ada produk yang tersedia</p>
-                </div>
-                @endif
-            </div>
-        </div>
-        
-        <div class="so-modal-footer">
-            <button type="button" class="modal-footer-btn" onclick="closeModal()">Tutup</button>
-        </div>
-    </div>
-</div> -->
-
-<!-- Modal untuk Generate Aksesoris -->
-<!-- <div class="so-modal-overlay" id="accessories-modal">
-    <div class="so-modal-box" style="max-width: 600px;">
-        <div class="so-modal-header">
-            <h3>Pilih Aksesoris</h3>
-            <button type="button" onclick="closeAccessoriesModal()" class="so-modal-close">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
-        
-        <div class="so-modal-body" style="padding: 0; display: flex; flex-direction: column;"> -->
-            <!-- Product Info -->
-            <!-- <div style="padding: 16px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-                <div style="font-size: 13px; color: #64748b; margin-bottom: 4px;">Produk Utama:</div>
-                <div id="main-product-info" style="font-weight: 600; color: #2563eb; font-size: 14px;"></div>
-            </div> -->
-            
-            <!-- Select All Section (will be shown via JS) -->
-            <!-- <div id="select-all-section" class="select-all-section" style="display: none; margin: 16px 20px 0 20px;">
-                <div class="select-all-info">
-                    <input type="checkbox" id="select-all-checkbox" class="select-all-checkbox" onchange="toggleSelectAll()">
-                    <label for="select-all-checkbox" class="select-all-label">Pilih Semua Aksesoris</label>
-                </div>
-                <button type="button" class="select-all-btn" onclick="addSelectedAccessories()">
-                    Tambah yang Dipilih
-                </button>
-            </div> -->
-            
-            <!-- Accessories List -->
-            <!-- <div id="accessories-list" class="accessories-modal-body" style="padding: 20px;"> -->
-                <!-- Aksesoris akan diisi via JavaScript -->
-            <!-- </div>
-        </div>
-        
-        <div class="so-modal-footer" style="justify-content: space-between;">
-            <div style="font-size: 13px; color: #64748b;">
-                <span id="selected-count">0</span> aksesoris dipilih
-            </div>
-            <button type="button" class="modal-footer-btn" onclick="closeAccessoriesModal()">Tutup</button>
-        </div>
-    </div>
-</div> -->
 
 <!-- Modal untuk Activity Form -->
 <div class="so-modal-overlay" id="activity-modal">
@@ -2186,6 +1950,10 @@
                 <div class="form-group">
                     <label class="form-label">PIC (Person In Charge) <span class="req">*</span></label>
                     <input type="text" id="customer_pic" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tanggal Lahir </label>
+                    <input type="date" id="tgl_lahir" class="form-input">
                 </div>
                 
                 <div class="form-group">
@@ -2621,7 +2389,7 @@ function loadCustomerToModal() {
     
     if (!partnerId) {
         document.getElementById('customerModalBody').innerHTML = `
-            <tr><td colspan="7" class="modal-empty">Pilih partner terlebih dahulu</td>
+            <tr><td colspan="7" class="modal-empty">Tidak Ada Customer</td>
         </tr>
         `;
         return;
@@ -4631,6 +4399,7 @@ async function saveCustomer(event) {
     // Ambil nilai dari form
     const companyName = document.getElementById('customer_name')?.value;
     const customerName = document.getElementById('customer_pic')?.value;
+    const tglLahir = document.getElementById('tgl_lahir')?.value;
     const customerTypeId = document.getElementById('customer_type')?.value;
     const npwp = document.getElementById('customer_npwp')?.value;
     const email = document.getElementById('customer_email')?.value;
@@ -4710,6 +4479,7 @@ async function saveCustomer(event) {
     const formData = new FormData();
     formData.append('company_name', companyName);
     formData.append('customer_name', customerName);
+    formData.append('tgl_lahir', tglLahir);
     formData.append('customer_type_id', customerTypeId);
     formData.append('partner_id', partnerId);
     formData.append('npwp', npwp || '');

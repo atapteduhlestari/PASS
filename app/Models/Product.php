@@ -43,6 +43,11 @@ class Product extends Model
         return $this->belongsTo(Category::class, 'kategori_id', 'id');
     }
 
+    public function categories()
+{
+    return $this->belongsToMany(Category::class, 'product_categories');
+}
+
     /**
      * Relasi ke tabel mst_unit
      */

@@ -36,14 +36,15 @@ class CustomerTypeController extends Controller
         $validated = $request->validate([
             'category' => 'required|string|max:255',
             'name' => 'required|string|max:255',
+            'kelompok' => 'required|string|max:255',
             'description' => 'nullable|string',
         ]);
 
-        CustomerType::create($validated);
+        $customerType = CustomerType::create($validated);
 
-        return redirect()
-            ->route('customer-types.index')
-            ->with('success', 'Customer type created successfully.');
+      return redirect()
+    ->route('admin.customer-types.show', ['customer_type' => $customerType->id])
+    ->with('success', 'Customer type created successfully.');
     }
 
     /**
@@ -71,13 +72,14 @@ class CustomerTypeController extends Controller
             'category' => 'required|string|max:255',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'updated_at' => now(),
         ]);
 
         $customerType->update($validated);
 
-        return redirect()
-            ->route('customer-types.index')
-            ->with('success', 'Customer type updated successfully.');
+      return redirect()
+    ->route('admin.customer-types.show', ['customer_type' => $customerType->id])
+    ->with('success', 'Customer type updated successfully.');
     }
 
     /**
@@ -88,7 +90,7 @@ class CustomerTypeController extends Controller
         $customerType->delete();
 
         return redirect()
-            ->route('customer-types.index')
+            ->route('admin.customer-types.index')
             ->with('success', 'Customer type deleted successfully.');
     }
     public function getByCategory(Request $request)

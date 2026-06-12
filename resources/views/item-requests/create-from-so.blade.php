@@ -149,7 +149,10 @@
                         </div>
                         <div>
                             <div class="text-xs font-medium text-gray-400 uppercase tracking-wider">Customer</div>
-                            <div class="text-sm font-semibold text-gray-800 mt-1">{{ $salesOrder->pemesan}}</div>
+                            <!-- <div class="text-sm font-semibold text-gray-800 mt-1">{{ $salesOrder->pemesan}}</div> -->
+                            <div class="text-sm font-semibold text-gray-800 mt-1 capitalize">
+    {{ $salesOrder->customer->customer_name ?? 'N/A' }}
+</div>
                         </div>
                         <div>
                             <div class="text-xs font-medium text-gray-400 uppercase tracking-wider">Syarat Pembayaran</div>
@@ -353,9 +356,9 @@
                                     <input type="hidden" name="items[{{ $index }}][kode_produk]" value="{{ $item->kode_produk }}">
                                     <input type="hidden" name="items[{{ $index }}][nama_produk]" value="{{ $item->nama_produk }}">
                                 </td>
-                                <td class="px-4 py-3 text-right text-sm font-medium text-gray-700">Rp {{ number_format($item->harga, 0, ',', '.') }}</td>
+                                <td class="px-4 py-3 text-right text-sm font-medium text-gray-700">{{ number_format($item->harga, 0, ',', '.') }}</td>
                                 <td class="px-4 py-3 text-right text-sm text-gray-500">{{ $item->diskon_persen }}%</td>
-                                <td class="px-4 py-3 text-right text-sm font-bold text-blue-600">Rp {{ number_format($item->jumlah, 0, ',', '.') }}</td>
+                                <td class="px-4 py-3 text-right text-sm font-bold text-blue-600">{{ number_format($item->jumlah, 0, ',', '.') }}</td>
                             </tr>
                             @endforeach
                         </tbody>

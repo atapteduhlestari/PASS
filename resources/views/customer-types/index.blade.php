@@ -89,14 +89,6 @@
                         <thead class="bg-gray-50">
                             <tr>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    <div class="flex items-center gap-1">
-                                        ID
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6"/>
-                                        </svg>
-                                    </div>
-                                </th>
-                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                     Kategori
                                 </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -104,6 +96,9 @@
                                 </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                     Deskripsi
+                                </th>
+                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    Jenis
                                 </th>
                                 <th class="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                     Aksi
@@ -113,12 +108,6 @@
                         <tbody class="divide-y divide-gray-100 bg-white">
                             @forelse ($customerTypes as $type)
                             <tr class="hover:bg-gray-50 transition-colors duration-150 group">
-                                {{-- ID --}}
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="text-xs font-mono text-gray-400 bg-gray-100 px-2 py-1 rounded-lg">
-                                        #{{ $type->id }}
-                                    </span>
-                                </td>
 
                                 {{-- Kategori --}}
                                 <td class="px-6 py-4 whitespace-nowrap">
@@ -148,6 +137,12 @@
                                 <td class="px-6 py-4">
                                     <p class="text-sm text-gray-500 line-clamp-1 max-w-xs">
                                         {{ $type->description ?? '-' }}
+                                    </p>
+                                </td>
+                                {{-- kelompok --}}
+                                <td class="px-6 py-4">
+                                    <p class="text-sm text-gray-500 line-clamp-1 max-w-xs capitalize">
+                                        {{ $type->kelompok ?? '-' }}
                                     </p>
                                 </td>
 

@@ -7,7 +7,7 @@ export default defineConfig({
         port: 5173,
         strictPort: false,
         hmr: {
-            host: '192.168.1.5',  // IP komputer Anda
+            host: '192.168.1.32',  // IP komputer Anda
             protocol: 'ws',
             port: 5173,
         },

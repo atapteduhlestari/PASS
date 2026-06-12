@@ -662,8 +662,8 @@ input[type="date"].so-input::-ms-clear {
                         </svg>
                     </div>
                     <div>
-                        <h3 class="so-section-title">Informasi Keuangan</h3>
-                        <p class="so-section-subtitle">Detail harga dan perhitungan</p>
+                        <h3 class="so-section-title">Nilai Penawaran</h3>
+                        <p class="so-section-subtitle">Detail harga penawaran</p>
                     </div>
                 </div>
                 

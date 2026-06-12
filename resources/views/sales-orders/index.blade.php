@@ -315,12 +315,24 @@
 
                     {{-- Row 2: Buttons --}}
                     <div class="flex gap-2">
+                         {{-- 🔥 DROPDOWN PER_PAGE --}}
+    <div class="flex items-center gap-2">
+        <label class="text-xs text-gray-500">Tampilkan</label>
+        <select id="perPageSelect" name="per_page" class="form-input-sm w-20" onchange="this.form.submit()">
+            <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10</option>
+            <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25</option>
+            <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50</option>
+            <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100</option>
+        </select>
+        <span class="text-xs text-gray-500">per halaman</span>
+    </div>
                         <button type="submit" class="btn-primary flex items-center gap-1.5">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
                             </svg>
                             Filter
                         </button>
+                        
                         <a href="{{ Auth::user()->isAdmin() ? route('admin.sales-orders.index') :
                             (Auth::user()->isSbu() ? route('sbu.sales-orders.index') : route('partnership.sales-orders.index')) }}"
                            class="btn-secondary">

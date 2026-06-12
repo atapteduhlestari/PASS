@@ -246,7 +246,7 @@
                             Info Proyek
                         </label>
                           <input type="text"
-           value="{{ old('info_proyek', $penawaran->info_proyek == 'B' ? 'BCI Asia' : ($penawaran->info_proyek == 'O' ? 'Other' : ($penawaran->info_proyek == 'S' ? 'Sosial Media' : ($penawaran->info_proyek == 'W' ? 'Website' : ($penawaran->info_proyek == 'L' ? 'LPSE' : '-'))))) }}"
+           value="{{ old('info_proyek', $penawaran->info_proyek == 'B' ? 'BCI Asia' : ($penawaran->info_proyek == 'O' ? 'Other' : ($penawaran->info_proyek == 'S' ? 'Sosial Media' : ($penawaran->info_proyek == 'W' ? 'Website' : ($penawaran->info_proyek == 'L' ? 'LPSE' : ($penawaran->info_proyek == 'Other' ? 'Other' : '-')))))) }}"
            class="so-input readonly"
            readonly>
                         <input type="hidden"

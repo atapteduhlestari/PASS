@@ -280,7 +280,48 @@
 
     
 <div class="py-8 px-4 max-w-screen-xl mx-auto">
+{{-- NOTES UNTUK STATUS PREPARATION --}}
+@if($salesOrder->status === 'preparetion')
+<div class="bg-yellow-50 border-l-4 border-yellow-400 rounded-lg p-4 mb-6 shadow-sm">
+    <div class="flex items-start gap-3">
+        <div class="flex-shrink-0">
+            <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </div>
+        <div class="flex-1">
+            <h4 class="text-sm font-semibold text-yellow-800 mb-1">📋 Informasi Proses</h4>
+            <p class="text-sm text-yellow-700">
+                Customer baru melakukan <span class="font-semibold">Down Payment (DP)</span>. 
+                Untuk melanjutkan proses ke tahap berikutnya, silahkan meminta 
+                <span class="font-semibold">Full Payment</span> kepada customer.
+            </p>
+            
+           {{-- Estimasi Tanggal Kirim --}}
+@php
+    $tracking = \App\Models\SalesOrderTracking::where('sales_order_id', $salesOrder->id)
+                    ->whereNotNull('rencana_tanggal_kirim')
+                    ->orderBy('created_at', 'desc')
+                    ->first();
+@endphp
 
+@if($tracking && $tracking->rencana_tanggal_kirim)
+<div class="mt-3 pt-2 border-t border-yellow-200">
+    <div class="flex items-center gap-2">
+        <svg class="w-4 h-4 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <span class="text-xs font-semibold text-yellow-800">Estimasi Tanggal Kirim Barang:</span>
+        <span class="text-sm font-bold text-yellow-800">
+            {{ \Carbon\Carbon::parse($tracking->rencana_tanggal_kirim)->format('d F Y') }}
+        </span>
+    </div>
+</div>
+@endif
+        </div>
+    </div>
+</div>
+@endif
     {{-- ===== ACTION BAR ===== --}}
 
    <div class="flex flex-wrap items-center justify-between gap-3 mb-6 p-4 bg-white border border-gray-100 rounded-2xl shadow-sm">
@@ -290,10 +331,11 @@
                     'invoice'        => 'Invoice',
                     'down_payment'   => 'Down Payment',
                     'full_payment'   => 'Full Payment',
+                    'preparetion'   => 'Preparetion',
                     'packing'        => 'Packing',
                     'on_shipment'    => 'On Shipment',
                     'completed'      => 'Completed/Delivered',
-                    'canceled'       => 'Canceled',
+                   
                 ];
             @endphp
             <span class="status-pill status-{{ $salesOrder->status }}">
@@ -459,17 +501,26 @@
         $canUpdateStatus = true;
         $filteredStatusList = $statusList;
     }
-    elseif ($user->isSbu() && !$isPartnerTemporary) {
-        // SBU + Partner Biasa (NO): HANYA muncul jika status sudah full_payment
-        // Dan hanya status packing, on_shipment, completed, canceled
-        if ($salesOrder->status == 'full_payment') {
-            $canUpdateStatus = true;
-            $allowedStatuses = ['packing', 'on_shipment', 'completed', 'canceled'];
-            $filteredStatusList = array_intersect_key($statusList, array_flip($allowedStatuses));
-        } else {
-            $canUpdateStatus = false;
-        }
+   elseif ($user->isSbu() && !$isPartnerTemporary) {
+    // SBU + Partner Biasa: bisa update dari status apapun (packing, on_shipment, dll)
+    $canUpdateStatus = true;
+    
+    // Tentukan pilihan status berdasarkan status saat ini
+    if ($salesOrder->status == 'full_payment') {
+        // Dari full_payment, bisa ke packing
+        $allowedStatuses = ['packing', 'completed', 'canceled'];
+    } elseif ($salesOrder->status == 'packing') {
+        // Dari packing, bisa ke on_shipment
+        $allowedStatuses = ['on_shipment', 'completed', 'canceled'];
+    } elseif ($salesOrder->status == 'on_shipment') {
+        // Dari on_shipment, bisa ke completed
+        $allowedStatuses = ['completed', 'canceled'];
+    } else {
+        $allowedStatuses = ['packing', 'on_shipment', 'completed', 'canceled'];
     }
+    
+    $filteredStatusList = array_intersect_key($statusList, array_flip($allowedStatuses));
+}
     elseif ($user->isPartner() && $salesOrder->user_create == $user->id) {
         // Partner biasa: hanya bisa update ke down_payment dan full_payment
         $canUpdateStatus = true;
@@ -483,15 +534,14 @@
 @endphp
 
 {{-- FORM UPDATE STATUS (Hanya yang punya akses update) --}}
-@if($canUpdateStatus && $salesOrder->status !== 'canceled')
+@if($canUpdateStatus && !in_array($salesOrder->status, ['completed']))
 <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100 shadow-sm overflow-hidden mb-6">
     <div class="px-5 py-3 bg-white/50 border-b border-blue-100">
         <div class="flex items-center gap-2">
             <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
-            <h3 class="text-sm font-semibold text-blue-800">Update Status & Informasi Pengiriman</h3>
+            <h3 class="text-sm font-semibold text-blue-800">Update Status</h3>
         </div>
     </div>
     
@@ -499,20 +549,17 @@
         <form action="{{ $user->isAdmin() ? route('admin.sales-orders.update-status', $salesOrder->slug) : 
                         ($user->isSbu() ? route('sbu.sales-orders.update-status', $salesOrder->slug) : 
                         route('partnership.sales-orders.update-status', $salesOrder->slug)) }}" 
-              method="POST">
+              method="POST" enctype="multipart/form-data" id="updateStatusForm">
             @csrf
             
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {{-- Status --}}
                 <div class="lg:col-span-1">
                     <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
                         Status
                     </label>
-                    <select name="status"  id="status_select" onchange="toggleCancel(this.value)"
-                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                    <select name="status" id="status_select" onchange="toggleFields(this.value)"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500">
                         @foreach($filteredStatusList as $value => $label)
                             <option value="{{ $value }}" {{ $salesOrder->status == $value ? 'selected' : '' }}>
                                 {{ $label }}
@@ -520,99 +567,132 @@
                         @endforeach
                     </select>
                 </div>
-                <div id="cancel_reason_div" style="display: none;" class="lg:col-span-1">
-    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-        Alasan Cancel <span class="text-red-500">*</span>
-    </label>
-    <textarea name="alasan" id="alasan_cancel" rows="2" 
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all"
-              placeholder="Masukkan alasan pembatalan..."></textarea>
+            </div>
+
+       {{-- FIELDS UNTUK PACKING (hanya untuk SBU/Admin) --}}
+@if($user->isAdmin() || $user->isSbu())
+<div id="packing_fields" style="display: none;" class="mt-4 pt-4 border-t border-gray-200">
+    <h4 class="text-sm font-semibold text-gray-700 mb-3">📦 Informasi Packing</h4>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Tanggal Packing <span class="text-red-500">*</span>
+            </label>
+            <input type="date" name="tanggal_pengiriman" id="tanggal_packing" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Upload Foto Packing <span class="text-blue-500">(bisa pilih banyak)</span>
+            </label>
+            <input type="file" name="foto_packing[]" id="foto_packing" multiple accept="image/*"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+            <small class="text-xs text-gray-500">Hold Ctrl (Windows) atau Cmd (Mac) untuk pilih banyak file</small>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Keterangan Packing
+            </label>
+            <textarea name="keterangan_packing" id="keterangan_packing" rows="2" 
+                      class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                      placeholder="Catatan proses packing..."></textarea>
+        </div>
+    </div>
 </div>
 
-                {{-- Input Tambahan untuk Admin & SBU --}}
-                @if($user->isAdmin() || $user->isSbu())
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                        </svg>
-                        Nomor Pengiriman
-                    </label>
-                    <input type="text" name="nomor_resi" value="{{ old('nomor_resi', $salesOrder->nomor_resi ?? '') }}" 
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                           placeholder="Masukkan nomor pengiriman">
-                </div>
-                
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
-                        </svg>
-                        Jasa Pengiriman
-                    </label>
-                    <input type="text" name="jasa_pengiriman" value="{{ old('jasa_pengiriman', $salesOrder->jasa_pengiriman ?? '') }}" 
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                           placeholder="">
-                </div>
-                
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                        <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                        </svg>
-                        Nomor BPB
-                    </label>
-                    <input type="text" name="nomor_bpb" value="{{ old('nomor_bpb', $salesOrder->nomor_bpb ?? '') }}" 
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                           placeholder="Masukkan nomor BPB">
-                </div>
-                @else
-                <div class="lg:col-span-3"></div>
-                @endif
-                
-                {{-- Tombol Submit --}}
-                <div class="flex items-end">
-                    <button type="submit" 
-                            class="w-full md:w-auto px-5 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                        </svg>
-                        Simpan Perubahan
-                    </button>
-                </div>
-            </div>
-        </form>
-        
-        {{-- Info Notes --}}
-        @if($user->isPartner())
-        <div class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
-            <div class="flex items-start gap-2">
-                <svg class="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <p class="text-xs text-blue-700">
-                    Partner hanya dapat mengubah status ke <span class="font-semibold">Down Payment</span> atau <span class="font-semibold">Full Payment</span>
-                </p>
-            </div>
+{{-- FIELDS UNTUK ON SHIPMENT (hanya untuk SBU/Admin) --}}
+<div id="shipment_fields" style="display: none;" class="mt-4 pt-4 border-t border-gray-200">
+    <h4 class="text-sm font-semibold text-gray-700 mb-3">🚚 Informasi Pengiriman</h4>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Tanggal Pengiriman <span class="text-red-500">*</span>
+            </label>
+            <input type="date" name="tanggal_pengiriman" id="tanggal_pengiriman" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
         </div>
-        @elseif($user->isSbu())
-        <div class="mt-4 p-3 bg-green-50 rounded-lg border border-green-100">
-            <div class="flex items-start gap-2">
-                <svg class="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                </svg>
-                <p class="text-xs text-green-700">
-                    SBU dapat mengupdate status dan informasi pengiriman untuk SO milik partner yang menjadi tanggung jawabnya
-                </p>
-            </div>
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Nomor Pengiriman/Resi <span class="text-red-500">*</span>
+            </label>
+            <input type="text" name="nomor_resi" id="nomor_resi" 
+                   value="{{ old('nomor_resi', $salesOrder->nomor_resi ?? '') }}"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                   placeholder="Masukkan nomor resi">
         </div>
-        @endif
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Jasa Pengiriman <span class="text-red-500">*</span>
+            </label>
+            <input type="text" name="jasa_pengiriman" id="jasa_pengiriman"
+                   value="{{ old('jasa_pengiriman', $salesOrder->jasa_pengiriman ?? '') }}"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                   placeholder="Contoh: JNE, TIKI, SiCepat">
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Nomor BPB
+            </label>
+            <input type="text" name="nomor_bpb" id="nomor_bpb"
+                   value="{{ old('nomor_bpb', $salesOrder->nomor_bpb ?? '') }}"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                   placeholder="Masukkan nomor BPB">
+        </div>
+        <div>
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Upload Foto Pengiriman <span class="text-blue-500">(bisa pilih banyak)</span>
+            </label>
+            <input type="file" name="foto_pengiriman[]" id="foto_pengiriman" multiple accept="image/*"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+            <small class="text-xs text-gray-500">Hold Ctrl (Windows) atau Cmd (Mac) untuk pilih banyak file</small>
+        </div>
+        <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                Keterangan Pengiriman
+            </label>
+            <textarea name="keterangan_pengiriman" id="keterangan_pengiriman" rows="2" 
+                      class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                      placeholder="Catatan proses pengiriman..."></textarea>
+        </div>
     </div>
 </div>
 @endif
 
-{{-- Tampilkan pesan jika sudah canceled --}}
+            {{-- Tombol Submit --}}
+            <div class="flex justify-end mt-4 pt-4 border-t border-gray-200">
+                <button type="submit" 
+                        class="px-5 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{{-- Jika status SUDAH COMPLETED --}}
+@elseif($salesOrder->status === 'completed')
+<div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200 shadow-sm overflow-hidden mb-6">
+    <div class="px-5 py-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
+                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-sm font-semibold text-green-800">Sales Order Selesai</h3>
+                <p class="text-xs text-green-600 mt-0.5">Sales Order ini sudah completed/delivered pada {{ $salesOrder->updated_at ? \Carbon\Carbon::parse($salesOrder->updated_at)->format('d F Y H:i') : '-' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@endif
+
+<!-- {{-- Tampilkan pesan jika sudah canceled --}}
 @if($salesOrder->status === 'canceled')
 <div class="bg-gradient-to-r from-red-50 to-red-100 rounded-xl border border-red-200 shadow-sm overflow-hidden mb-6">
     <div class="px-5 py-4">
@@ -629,7 +709,7 @@
         </div>
     </div>
 </div>
-@endif
+@endif -->
 
 {{-- Informasi Item Request (jika ada) --}}
 @if($salesOrder->itemRequests && $salesOrder->itemRequests->count() > 0)
@@ -684,6 +764,64 @@
     </div>
 </div>
 @endif
+
+{{-- FORM RENCANA PENGIRIMAN (Muncul saat status down_payment) --}}
+@if($salesOrder->status === 'down_payment')
+<div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200 shadow-sm overflow-hidden mb-6">
+    <div class="px-5 py-3 bg-blue-100 border-b border-blue-200">
+        <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <h3 class="text-sm font-semibold text-blue-800">Rencana Pengiriman</h3>
+        </div>
+    </div>
+    
+    <form action="{{ route('sales-order.update-rencana-pengiriman', $salesOrder) }}" method="POST" id="rencanaPengirimanForm">
+        @csrf
+        @method('PUT')
+        
+        <div class="p-5 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
+                        📅 Rencana Tanggal Kirim <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" 
+                           name="rencana_tanggal_kirim" 
+                           id="rencana_tanggal_kirim"
+                           value="{{ old('rencana_tanggal_kirim', $salesOrder->rencana_tanggal_kirim ?? '') }}"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                           required>
+                    <small class="text-xs text-gray-500">Minimal H+1 dari hari ini</small>
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
+                        📝 Catatan / Notes
+                    </label>
+                    <textarea name="notes_pengiriman" 
+                              id="notes_pengiriman"
+                              rows="3"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                              placeholder="Contoh: Kirim via ekspedisi A, handling khusus, dll...">{{ old('notes_pengiriman', $salesOrder->notes_pengiriman ?? '') }}</textarea>
+                </div>
+            </div>
+            
+            <div class="flex justify-end gap-3 pt-3 border-t border-blue-200">
+                <button type="submit" 
+                        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-all shadow-md hover:shadow-lg flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Simpan & Lanjut ke Preparation
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+@endif
+
 {{-- INFO PENGIRIMAN (Readonly untuk Partner yang tidak punya akses update) --}}
 @if(!$canUpdateStatus && ($salesOrder->nomor_resi || $salesOrder->jasa_pengiriman || $salesOrder->nomor_bpb))
 <div class="bg-gray-50 rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-6">
@@ -1112,7 +1250,7 @@
                                     <td class="text-slate-400 text-xs">{{ $item->kategori }}</td>
                                     <td class="text-center text-xs">{{ $item->unit }}</td>
                                     <td class="text-right">{{ number_format($item->qty, 2) }}</td>
-                                    <td class="text-right text-slate-600">Rp {{ number_format($item->harga, 0, ',', '.') }}</td>
+                                    <td class="text-right text-slate-600">{{ number_format($item->harga, 0, ',', '.') }}</td>
                                     <td class="text-right">
                                         @if($item->diskon_persen > 0)
                                         <span class="inline-block px-1.5 py-0.5 bg-orange-50 text-orange-600 rounded text-xs font-semibold">{{ $item->diskon_persen }}%</span>
@@ -1120,26 +1258,26 @@
                                         <span class="text-slate-300">—</span>
                                         @endif
                                     </td>
-                                    <td class="text-right font-semibold text-slate-800">Rp {{ number_format($item->jumlah, 0, ',', '.') }}</td>
+                                    <td class="text-right font-semibold text-slate-800">{{ number_format($item->jumlah, 0, ',', '.') }}</td>
                                 </tr>
                                 @endforeach
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <td colspan="8" class="text-right text-slate-500 font-medium">Subtotal</td>
-                                    <td class="text-right font-semibold">Rp {{ number_format($salesOrder->subtotal, 0, ',', '.') }}</td>
+                                    <td class="text-right font-semibold">{{ number_format($salesOrder->subtotal, 0, ',', '.') }}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="8" class="text-right text-slate-500 font-medium">Diskon</td>
-                                    <td class="text-right text-orange-600 font-semibold">— Rp {{ number_format($salesOrder->diskon, 0, ',', '.') }}</td>
+                                    <td class="text-right text-orange-600 font-semibold">{{ number_format($salesOrder->diskon, 0, ',', '.') }}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="8" class="text-right text-slate-500 font-medium">PPN ({{ $salesOrder->ppn_persen }}%)</td>
-                                    <td class="text-right font-semibold">Rp {{ number_format($salesOrder->ppn, 0, ',', '.') }}</td>
+                                    <td class="text-right font-semibold">{{ number_format($salesOrder->ppn, 0, ',', '.') }}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="8" class="text-right">TOTAL</td>
-                                    <td class="text-right">Rp {{ number_format($salesOrder->total, 0, ',', '.') }}</td>
+                                    <td class="text-right">{{ number_format($salesOrder->total, 0, ',', '.') }}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -1149,26 +1287,50 @@
 @if((Auth::user()->isAdmin() || Auth::user()->isSbu() || Auth::user()->isPartner()) && in_array($salesOrder->status, ['down_payment', 'full_payment', 'packing', 'on_shipment']))
     @include('sales-orders.partials.edit-document-modal')
 @endif
+
 <script>
-function toggleCancel(value) {
-    var div = document.getElementById('cancel_reason_div');
-    var textarea = document.getElementById('alasan_cancel');
+function toggleFields(status) {
+    var packingDiv = document.getElementById('packing_fields');
+    var shipmentDiv = document.getElementById('shipment_fields');
     
-    if (value === 'canceled') {
-        div.style.display = 'block';
-        textarea.required = true;
-    } else {
-        div.style.display = 'none';
-        textarea.required = false;
-        textarea.value = '';
+    if (packingDiv) packingDiv.style.display = 'none';
+    if (shipmentDiv) shipmentDiv.style.display = 'none';
+    
+    removeRequiredAttributes();
+    
+    if (status === 'packing' && packingDiv) {
+        packingDiv.style.display = 'block';
+        var tanggalPacking = document.getElementById('tanggal_packing');
+        if (tanggalPacking) tanggalPacking.setAttribute('required', 'required');
     }
+    else if (status === 'on_shipment' && shipmentDiv) {
+        shipmentDiv.style.display = 'block';
+        var tglKirim = document.getElementById('tanggal_pengiriman');
+        var nomorResi = document.getElementById('nomor_resi');
+        var jasaKirim = document.getElementById('jasa_pengiriman');
+        if (tglKirim) tglKirim.setAttribute('required', 'required');
+        if (nomorResi) nomorResi.setAttribute('required', 'required');
+        if (jasaKirim) jasaKirim.setAttribute('required', 'required');
+    }
+}
+
+function removeRequiredAttributes() {
+    const fields = ['tanggal_packing', 'tanggal_pengiriman', 'nomor_resi', 'jasa_pengiriman'];
+    fields.forEach(field => {
+        const el = document.getElementById(field);
+        if (el) el.removeAttribute('required');
+    });
 }
 
 // Jalankan saat halaman load
 document.addEventListener('DOMContentLoaded', function() {
-    var select = document.querySelector('select[name="status"]');
+    var select = document.getElementById('status_select');
     if (select) {
-        toggleCancel(select.value);
+        toggleFields(select.value);
+        
+        select.addEventListener('change', function() {
+            toggleFields(this.value);
+        });
     }
 });
 </script>

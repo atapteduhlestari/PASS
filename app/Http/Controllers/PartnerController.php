@@ -534,9 +534,9 @@ class PartnerController extends Controller
             'is_active' => $request->status_partner === 'aktif',
         ]);
 
-        return redirect()
-            ->route('partners.index')
-            ->with('success', 'Data partner berhasil diperbarui');
+return redirect()
+    ->route('partners.show', $partner)
+    ->with('success', 'Data partner berhasil diperbarui');
     }
 
     /* =========================

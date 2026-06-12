@@ -37,7 +37,7 @@
 
                         <div>
                             <label class="block text-sm font-medium mb-1">
-                                Category *
+                                Category <span class="text-red-500">*</span>
                             </label>
                             <select name="category"
                                     required
@@ -51,10 +51,29 @@
                                 </option>
                             </select>
                         </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">
+                                Jenis <span class="text-red-500">*</span>
+                            </label>
+                            <select name="kelompok"
+                                    required
+                                    class="w-full border border-gray-300 px-3 py-2 rounded focus:ring-2 focus:ring-blue-500">
+                                <option value="">-- Pilih Jenis --</option>
+                                <option value="owner" @selected(old('kelompok')=='owner')>
+                                    Owner
+                                </option>
+                                <option value="arsitek" @selected(old('kelompok')=='arsitek')>
+                                Arsitek
+                            </option>
+                                <option value="contractor" @selected(old('kelompok')=='contractor')>
+                                Contractor
+                            </option>
+                            </select>
+                        </div>
 
                         <div>
                             <label class="block text-sm font-medium mb-1">
-                                Name *
+                                Name <span class="text-red-500">*</span>
                             </label>
                             <input name="name"
                                    value="{{ old('name') }}"

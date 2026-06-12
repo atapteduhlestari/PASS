@@ -587,9 +587,9 @@
                                     <td>{{ $item->kategori }}</td>
                                     <td>{{ $item->unit }}</td>
                                     <td class="text-right">{{ number_format($item->qty, 2) }}</td>
-                                    <td class="text-right">Rp {{ number_format($item->harga, 0, ',', '.') }}</td>
+                                    <td class="text-right">{{ number_format($item->harga, 0, ',', '.') }}</td>
                                     <td class="text-right">{{ $item->diskon_persen }}%</td>
-                                    <td class="text-right font-semibold">Rp {{ number_format($item->jumlah, 0, ',', '.') }}</td>
+                                    <td class="text-right font-semibold">{{ number_format($item->jumlah, 0, ',', '.') }}</td>
                                 </tr>
                                 @endforeach
                             </tbody>

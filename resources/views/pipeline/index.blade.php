@@ -1,12 +1,182 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Daftar Pipeline') }}
-            </h2>
-           
+   <x-slot name="header">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center shadow-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-bold text-xl sm:text-2xl text-gray-800 leading-tight">
+                    Daftar Proyek
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-500 mt-0.5 hidden sm:block">
+                    Kelola dan pantau seluruh proyek
+                </p>
+            </div>
         </div>
-    </x-slot>
+    </div>
+</x-slot>
+    <style>
+/* Modern Multi-Select Styles */
+.custom-multiselect {
+    position: relative;
+    width: 100%;
+}
+
+.custom-multiselect .selected-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    min-height: 48px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.custom-multiselect .selected-tags:hover {
+    border-color: #cbd5e1;
+}
+
+.custom-multiselect .selected-tags.active {
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+.custom-multiselect .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.custom-multiselect .tag-remove {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.custom-multiselect .tag-remove:hover {
+    opacity: 1;
+}
+
+.custom-multiselect .placeholder {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.custom-multiselect .arrow {
+    margin-left: auto;
+    color: #94a3b8;
+    transition: transform 0.2s;
+}
+
+.custom-multiselect .arrow.open {
+    transform: rotate(180deg);
+}
+
+.custom-multiselect-dropdown {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    z-index: 50;
+    display: none;
+    max-height: 300px;
+    overflow: hidden;
+}
+
+.custom-multiselect-dropdown.show {
+    display: block;
+}
+
+.custom-multiselect-search {
+    padding: 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.custom-multiselect-search input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+}
+
+.custom-multiselect-search input:focus {
+    border-color: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.1);
+}
+
+.custom-multiselect-options {
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.custom-multiselect-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.custom-multiselect-option:hover {
+    background: #f8fafc;
+}
+
+.custom-multiselect-option.selected {
+    background: #ecfdf5;
+}
+
+.custom-multiselect-option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: #10b981;
+}
+
+.custom-multiselect-option .option-info {
+    flex: 1;
+}
+
+.custom-multiselect-option .option-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+.custom-multiselect-option .option-company {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.custom-multiselect-option .badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    background: #d1fae5;
+    color: #065f46;
+    border-radius: 20px;
+}
+</style>
 <style>
     .multi-select-wrapper {
     position: relative;
@@ -746,14 +916,26 @@
     $userRole === 'admin_pusat' ? route('admin.pipeline.createAdmin') : 
     ($userRole === 'sbu_koordinator' ? route('sbu.pipeline.createSbu') : route('partnership.pipeline.create')) 
 }}" 
-       class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition duration-150 inline-flex items-center gap-2">
+       class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-fuchsia-500 to-purple-600 hover:from-fuchsia-600 hover:to-purple-700 text-white text-sm font-medium rounded-xl transition-all duration-200 shadow-sm hover:shadow-md">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
         </svg>
         Pipeline Baru
     </a>
+       {{-- Tombol Request Project Register --}}
+            <button type="button" 
+                    onclick="openRequestModal()"
+                    class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white text-sm font-medium rounded-xl transition-all duration-200 shadow-sm hover:shadow-md">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Request Kollaborasi
+            </button>
 </div>
 @endif
+ <div class="flex items-center gap-2">
+         
+</div>
 
 {{-- Summary Cards --}}
 <div class="summary-cards" id="summary-cards">
@@ -1033,6 +1215,16 @@
 @endif
 
                     <div class="flex justify-between items-center mt-4">
+                         {{-- DROPDOWN PER_PAGE --}}
+        <div class="flex items-center gap-2">
+            <label class="text-sm text-gray-600">Tampilkan</label>
+            <select id="perPageSelect" class="so-input w-24">
+                <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10</option>
+                <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25</option>
+                <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50</option>
+                <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100</option>
+            </select>
+        </div>
                         <div class="flex gap-3">
                             <button id="btn-filter" class="btn-primary">
                                 <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1104,6 +1296,266 @@
         </div>
     </div>
 
+   {{-- Modal Request Project Register --}}
+<div id="requestModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden overflow-y-auto h-full w-full z-50">
+    <div class="relative top-10 mx-auto p-5 border w-full max-w-4xl shadow-lg rounded-xl bg-white">
+        <div class="flex justify-between items-center border-b pb-3 mb-4">
+            <h3 class="text-xl font-semibold text-gray-800 flex items-center gap-2">
+                <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Request Kollaborasi
+            </h3>
+            <button onclick="closeRequestModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <form id="requestForm" method="POST" action="{{ route('projectreg.request.store') }}">
+            @csrf
+            
+            {{-- Data Proyek --}}
+            <div class="border-b pb-3 mb-4">
+                <h4 class="font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    Data Proyek
+                </h4>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {{-- Nama Proyek --}}
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Proyek <span class="text-red-500">*</span></label>
+                        <input type="text" name="projectreg_name" id="projectreg_name" required
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"
+                               placeholder="Masukkan nama proyek">
+                    </div>
+
+                    {{-- Wilayah --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Wilayah</label>
+                        <select name="kode_wilayah_id" id="kode_wilayah_id" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500">
+                            <option value="">Pilih Wilayah</option>
+                            @foreach($wilayah as $w)
+                                <option value="{{ $w->id }}">{{ $w->nama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    {{-- Sumber Informasi Proyek --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Sumber Informasi Proyek</label>
+                        <select name="projectreg_type" id="projectreg_type" 
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500">
+                            <option value="">Pilih Sumber</option>
+                            <option value="BCI">BCI Asia</option>
+                            <option value="LPSE">LPSE</option>
+                            <option value="Website">Website</option>
+                            <option value="Sosmed">Sosial Media</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    {{-- Alamat Proyek --}}
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Alamat Proyek</label>
+                        <textarea name="alamat_proyek" id="alamat_proyek" rows="2"
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"
+                                  placeholder="Masukkan alamat proyek"></textarea>
+                    </div>
+
+                    {{-- Luas Proyek --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Luas Proyek (m²)</label>
+                        <input type="number" name="luas_proyek" id="luas_proyek" step="0.01"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"
+                               placeholder="0">
+                    </div>
+
+                    {{-- Estimasi Nilai --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Estimasi Nilai (Rp)</label>
+                        <input type="text" name="estimate_value" id="estimate_value" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500 currency"
+                               placeholder="0">
+                    </div>
+
+                    {{-- Estimasi Mulai Konstruksi --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Estimasi Mulai Konstruksi</label>
+                        <input type="date" name="estimate_const_start" id="estimate_const_start"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500">
+                    </div>
+
+                    {{-- Estimasi Selesai Konstruksi --}}
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Estimasi Selesai Konstruksi</label>
+                        <input type="date" name="estimate_const_end" id="estimate_const_end"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500">
+                    </div>
+                </div>
+            </div>
+
+          {{-- Stakeholder / SH --}}
+<div class="border-b pb-3 mb-4">
+    <h4 class="font-semibold text-gray-700 mb-3 flex items-center gap-2">
+        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        Data Stakeholder / SH
+    </h4>
+    
+    {{-- Pilih dari Customer Partner (Multi-Select Modern) --}}
+<div class="mb-4">
+    <label class="block text-sm font-medium text-gray-700 mb-2">
+        👥 Pilih Customer sebagai Stakeholder
+    </label>
+    
+    <div class="custom-multiselect" id="customMultiselect">
+        <div class="selected-tags" id="selectedTags">
+            <span class="placeholder" id="placeholderText">Pilih customer...</span>
+            <svg class="arrow w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+        </div>
+        
+        <div class="custom-multiselect-dropdown" id="multiselectDropdown">
+            <div class="custom-multiselect-search">
+                <input type="text" id="searchCustomer" placeholder="Cari customer...">
+            </div>
+            <div class="custom-multiselect-options" id="multiselectOptions">
+                @foreach($customers as $customer)
+    @php
+        $customerType = $customer->customerType->kelompok ?? 'other';
+        $badgeColor = match(strtolower($customerType)) {
+            'owner' => 'bg-blue-100 text-blue-700',
+            'arsitek' => 'bg-purple-100 text-purple-700',
+            'kontraktor' => 'bg-emerald-100 text-emerald-700',
+            'supplier' => 'bg-amber-100 text-amber-700',
+            'konsultan' => 'bg-indigo-100 text-indigo-700',
+            default => 'bg-gray-100 text-gray-700'
+        };
+    @endphp
+                    <div class="custom-multiselect-option" data-id="{{ $customer->id }}"
+                         data-name="{{ $customer->customer_name }}"
+                         data-company="{{ $customer->company_name }}"
+                         data-email="{{ $customer->email }}"
+                         data-alamat="{{ $customer->alamat }}">
+                        <input type="checkbox" value="{{ $customer->id }}" class="customer-checkbox">
+                        <div class="option-info">
+                            <div class="option-name">{{ $customer->customer_name }}</div>
+                            <div class="option-company">{{ $customer->company_name }}</div>
+                        </div>
+                         <span class="badge {{ $badgeColor }}">{{ ucfirst($customerType) }}</span> 
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+    
+    {{-- Hidden inputs untuk menyimpan customer yang dipilih --}}
+    <div id="selectedCustomersContainer"></div>
+    
+    <p class="text-xs text-gray-400 mt-2 flex items-center gap-1">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        Pilih satu atau lebih customer sebagai stakeholder proyek
+    </p>
+</div>
+    
+    {{-- Atau tambah manual stakeholder baru (opsional) --}}
+    <details class="mt-3">
+        <summary class="text-sm text-emerald-600 cursor-pointer hover:text-emerald-700">
+            + Tambah Stakeholder Manual (jika tidak ada di daftar)
+        </summary>
+        <div class="mt-3 pt-3 border-t">
+            <div id="stakeholders-container"></div>
+            
+            <div class="flex flex-wrap gap-2 mt-2">
+                <button type="button" onclick="addStakeholder('owner')"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition">
+                    + Tambah Owner
+                </button>
+                <button type="button" onclick="addStakeholder('arsitek')"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg transition">
+                    + Tambah Arsitek
+                </button>
+                <button type="button" onclick="addStakeholder('kontraktor')"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition">
+                    + Tambah Kontraktor
+                </button>
+            </div>
+        </div>
+    </details>
+</div>
+    
+    {{-- Container untuk stakeholder dinamis --}}
+    <div id="stakeholders-container">
+        {{-- Template untuk stakeholder baru --}}
+        <div id="stakeholder-template" class="hidden stakeholder-item mb-4 p-3 rounded-lg border">
+            <div class="flex justify-between items-center mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="stakeholder-icon w-5 h-5"></span>
+                    <h5 class="stakeholder-title font-semibold"></h5>
+                </div>
+                <button type="button" onclick="removeStakeholder(this)" 
+                        class="text-gray-400 hover:text-red-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Nama Perusahaan</label>
+                    <input type="text" name="stakeholders[__INDEX__][nama_perusahaan]" 
+                           class="stakeholder-nama w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                           placeholder="Nama perusahaan">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Email</label>
+                    <input type="email" name="stakeholders[__INDEX__][email]" 
+                           class="stakeholder-email w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                           placeholder="email@perusahaan.com">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Alamat</label>
+                    <textarea name="stakeholders[__INDEX__][alamat]" rows="1"
+                              class="stakeholder-alamat w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                              placeholder="Alamat perusahaan"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+   
+
+            {{-- Catatan --}}
+            <div class="mb-4">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Catatan (opsional)</label>
+                <textarea name="notes" id="notes" rows="2"
+                          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"
+                          placeholder="Tambahkan catatan untuk admin..."></textarea>
+            </div>
+
+            <div class="border-t pt-4 mt-2 flex justify-end gap-3">
+                <button type="button" onclick="closeRequestModal()"
+                        class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg transition shadow-sm">
+                    Kirim Request
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
     @push('scripts')
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
@@ -1154,7 +1606,7 @@ function loadPipelines() {
     const multiProducts = document.getElementById('selectedMultiProducts')?.value || '';
     const sumberPipeline = document.getElementById('filter-sumber-pipeline')?.value || '';
     const partnerSbu = document.getElementById('filter-partner-sbu')?.value || '';
-    
+      const perPage = document.getElementById('perPageSelect')?.value || 10;
 
     $.ajax({
         url: '{{ route("pipeline.filter") }}',
@@ -1645,6 +2097,14 @@ document.addEventListener('DOMContentLoaded', function() {
     if (document.getElementById('productSelectWrapper')) {
         loadProductsForFilter();
     }
+
+    const perPageSelect = document.getElementById('perPageSelect');
+if (perPageSelect) {
+    perPageSelect.addEventListener('change', function() {
+        currentPage = 1;
+        loadPipelines();
+    });
+}
     
     // Filter buttons
     const btnFilter = document.getElementById('btn-filter');
@@ -2093,6 +2553,303 @@ document.getElementById('btn-export-excel').addEventListener('click', function()
     // Redirect ke route export dengan membawa parameter filter
     window.location.href = "{{ route('pipeline.export-excel') }}?" + queryParams;
 });
+</script>
+<script>
+// Modal Request
+function openRequestModal() {
+    document.getElementById('requestModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeRequestModal() {
+    document.getElementById('requestModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+}
+
+// Tutup modal dengan ESC
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('requestModal');
+        if (modal && !modal.classList.contains('hidden')) {
+            closeRequestModal();
+        }
+    }
+});
+
+// Tutup modal klik di luar area
+document.getElementById('requestModal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeRequestModal();
+});
+
+// Format Rupiah otomatis
+document.querySelectorAll('.currency').forEach(input => {
+    input.addEventListener('input', function(e) {
+        let value = this.value.replace(/[^0-9]/g, '');
+        if (value) {
+            this.value = new Intl.NumberFormat('id-ID').format(value);
+        }
+    });
+    
+    input.addEventListener('blur', function(e) {
+        if (this.value === '') return;
+        let value = this.value.replace(/[^0-9]/g, '');
+        if (value) {
+            this.value = new Intl.NumberFormat('id-ID').format(value);
+        }
+    });
+});
+
+// Submit form via AJAX (optional)
+document.getElementById('requestForm')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch(this.action, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            'Accept': 'application/json'
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            Swal.fire('Berhasil!', data.message, 'success');
+            closeRequestModal();
+            this.reset();
+        } else {
+            Swal.fire('Gagal!', data.message, 'error');
+        }
+    })
+    .catch(error => {
+        Swal.fire('Error!', 'Terjadi kesalahan', 'error');
+    });
+});
+let stakeholderCount = 0;
+
+function addStakeholder(type) {
+    const container = document.getElementById('stakeholders-container');
+    const index = stakeholderCount++;
+    
+    let bgColorClass1, bgColorClass2, borderClass, icon, title;
+    if (type === 'owner') {
+        bgColorClass1 = 'bg-blue-50';
+        bgColorClass2 = 'hover:bg-blue-100';
+        borderClass = 'border-blue-200';
+        icon = '👤';
+        title = 'Owner';
+    } else if (type === 'arsitek') {
+        bgColorClass1 = 'bg-purple-50';
+        bgColorClass2 = 'hover:bg-purple-100';
+        borderClass = 'border-purple-200';
+        icon = '📐';
+        title = 'Arsitek';
+    } else {
+        bgColorClass1 = 'bg-emerald-50';
+        bgColorClass2 = 'hover:bg-emerald-100';
+        borderClass = 'border-emerald-200';
+        icon = '🔨';
+        title = 'Kontraktor';
+    }
+    
+    const html = `
+        <div class="stakeholder-item ${bgColorClass1} ${bgColorClass2} p-3 rounded-lg border ${borderClass} relative">
+            <button type="button" onclick="this.parentElement.remove()" 
+                    class="absolute top-2 right-2 text-gray-400 hover:text-red-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-lg">${icon}</span>
+                <h5 class="font-semibold text-gray-800">${title}</h5>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input type="hidden" name="stakeholders[${index}][type]" value="${type}">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Nama Perusahaan</label>
+                    <input type="text" name="stakeholders[${index}][nama_perusahaan]" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                           placeholder="Nama perusahaan">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Email</label>
+                    <input type="email" name="stakeholders[${index}][email]" 
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                           placeholder="email@perusahaan.com">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Alamat</label>
+                    <textarea name="stakeholders[${index}][alamat]" rows="1"
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                              placeholder="Alamat perusahaan"></textarea>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.insertAdjacentHTML('beforeend', html);
+}
+
+function removeStakeholder(button) {
+    button.closest('.stakeholder-item').remove();
+}
+</script>
+<script>
+// Multi-Select Customer
+const multiselect = document.getElementById('customMultiselect');
+const selectedTags = document.getElementById('selectedTags');
+const dropdown = document.getElementById('multiselectDropdown');
+const searchInput = document.getElementById('searchCustomer');
+const optionsContainer = document.getElementById('multiselectOptions');
+const selectedContainer = document.getElementById('selectedCustomersContainer');
+let selectedCustomers = [];
+
+// Toggle dropdown
+selectedTags.addEventListener('click', function(e) {
+    e.stopPropagation();
+    dropdown.classList.toggle('show');
+    selectedTags.classList.toggle('active');
+    document.querySelector('.arrow').classList.toggle('open');
+    if (dropdown.classList.contains('show')) {
+        searchInput.focus();
+    }
+});
+
+// Update selected tags display
+function updateSelectedTags() {
+    const tagsContainer = selectedTags;
+    const placeholder = document.getElementById('placeholderText');
+    
+    // Clear existing tags (keep placeholder and arrow)
+    const existingTags = tagsContainer.querySelectorAll('.tag');
+    existingTags.forEach(tag => tag.remove());
+    
+    if (selectedCustomers.length > 0) {
+        placeholder.style.display = 'none';
+        
+        selectedCustomers.forEach(customer => {
+            const tag = document.createElement('span');
+            tag.className = 'tag';
+             const typeLabel = customer.type ? ` (${customer.type})` : '';
+        tag.innerHTML = `
+            ${customer.name}${typeLabel}
+            <span class="tag-remove" data-id="${customer.id}">&times;</span>
+        `;
+            tagsContainer.insertBefore(tag, tagsContainer.querySelector('.arrow'));
+        });
+    } else {
+        placeholder.style.display = 'inline';
+    }
+    
+    // Update hidden inputs
+    selectedContainer.innerHTML = '';
+    selectedCustomers.forEach(customer => {
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'stakeholder_customers[]';
+        hidden.value = customer.id;
+        selectedContainer.appendChild(hidden);
+    });
+}
+
+// Add customer
+function addCustomer(customerId, customerName, companyName, email, alamat) {
+    if (!selectedCustomers.find(c => c.id === customerId)) {
+        selectedCustomers.push({
+            id: customerId,
+            name: customerName,
+            company: companyName,
+            email: email,
+            alamat: alamat,
+              type: type 
+        });
+        updateSelectedTags();
+    }
+}
+
+// Remove customer
+function removeCustomer(customerId) {
+    selectedCustomers = selectedCustomers.filter(c => c.id !== customerId);
+    updateSelectedTags();
+    
+    // Uncheck checkbox
+    const checkbox = document.querySelector(`.customer-checkbox[value="${customerId}"]`);
+    if (checkbox) checkbox.checked = false;
+}
+
+// Event delegation for remove buttons
+selectedTags.addEventListener('click', function(e) {
+    if (e.target.classList.contains('tag-remove')) {
+        e.stopPropagation();
+        const id = parseInt(e.target.dataset.id);
+        removeCustomer(id);
+    }
+});
+
+// Handle option click
+optionsContainer.addEventListener('click', function(e) {
+    const option = e.target.closest('.custom-multiselect-option');
+    if (option) {
+        const checkbox = option.querySelector('.customer-checkbox');
+        const id = parseInt(checkbox.value);
+        const name = option.dataset.name;
+        const company = option.dataset.company;
+        const email = option.dataset.email;
+        const alamat = option.dataset.alamat;
+        const type = option.dataset.type;
+        
+        if (checkbox.checked) {
+            checkbox.checked = false;
+            removeCustomer(id);
+        } else {
+            checkbox.checked = true;
+            addCustomer(id, name, company, email, alamat,type);
+        }
+        
+        option.classList.toggle('selected', checkbox.checked);
+    }
+});
+
+// Search filter
+searchInput.addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const options = optionsContainer.querySelectorAll('.custom-multiselect-option');
+    
+    options.forEach(option => {
+        const name = option.dataset.name?.toLowerCase() || '';
+        const company = option.dataset.company?.toLowerCase() || '';
+        if (searchTerm === '' || name.includes(searchTerm) || company.includes(searchTerm)) {
+            option.style.display = 'flex';
+        } else {
+            option.style.display = 'none';
+        }
+    });
+});
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+    if (!multiselect.contains(e.target)) {
+        dropdown.classList.remove('show');
+        selectedTags.classList.remove('active');
+        document.querySelector('.arrow').classList.remove('open');
+    }
+});
+
+// Initial load: if there are selected customers from old form
+@if(old('stakeholder_customers'))
+    @foreach(old('stakeholder_customers') as $oldId)
+        @php
+            $oldCustomer = $customers->firstWhere('id', $oldId);
+        @endphp
+        @if($oldCustomer)
+            addCustomer({{ $oldCustomer->id }}, '{{ $oldCustomer->customer_name }}', '{{ $oldCustomer->company_name }}', '{{ $oldCustomer->email }}', '{{ $oldCustomer->alamat }}');
+            document.querySelector(`.customer-checkbox[value="{{ $oldCustomer->id }}"]`).checked = true;
+        @endif
+    @endforeach
+@endif
 </script>
     @endpush
 </x-app-layout>

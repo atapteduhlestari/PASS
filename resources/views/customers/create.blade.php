@@ -122,6 +122,10 @@
                         <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Nama Customer *</label>
                         <input type="text" name="customer_name" value="{{ old('customer_name') }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>
                     </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Tanggal Lahir (Opsional)</label>
+                        <input type="date" name="tgl_lahir" value="{{ old('tgl_lahir') }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm sm:text-base py-2 px-3 focus:ring-blue-500 focus:border-blue-500" required>
+                    </div>
 
                     <div>
                         <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Kategori *</label>
